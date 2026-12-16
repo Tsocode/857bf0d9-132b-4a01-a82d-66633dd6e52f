@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "857bf0d9-132b-4a01-a82d-66633dd6e52f",
-    "slug": "857bf0d9-132b-4a01-a82d-66633dd6e52f",
+    "name": "Sumora",
+    "slug": "sumora",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "857bf0d9132b4a01a82d66633dd6e52f",
+    "scheme": "sumora",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true

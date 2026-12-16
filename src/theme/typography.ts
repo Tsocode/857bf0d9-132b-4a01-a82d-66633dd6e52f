@@ -1,0 +1,15 @@
+export const typography = {
+  brand: { fontSize: 27, lineHeight: 32, letterSpacing: -1.1, fontFamily: 'Inter_700Bold' },
+  hero: { fontSize: 30, lineHeight: 34, letterSpacing: -1, fontFamily: 'Inter_700Bold' },
+  featureCard: { fontSize: 25, lineHeight: 30, fontFamily: 'Inter_700Bold' },
+  section: { fontSize: 17, lineHeight: 22, fontFamily: 'Inter_700Bold' },
+  button: { fontSize: 16, lineHeight: 20, fontFamily: 'Inter_700Bold' },
+  cardTitle: { fontSize: 16, lineHeight: 20, fontFamily: 'Inter_700Bold' },
+  body: { fontSize: 14, lineHeight: 20, fontFamily: 'Inter_400Regular' },
+  supporting: { fontSize: 13, lineHeight: 18, fontFamily: 'Inter_400Regular' },
+  small: { fontSize: 12, lineHeight: 16, fontFamily: 'Inter_400Regular' },
+  statValue: { fontSize: 25, lineHeight: 30, fontFamily: 'Inter_700Bold' },
+  statLabel: { fontSize: 11, lineHeight: 14, fontFamily: 'Inter_500Medium' },
+  navigation: { fontSize: 11, lineHeight: 14, fontFamily: 'Inter_600SemiBold' },
+  overline: { fontSize: 11, lineHeight: 14, letterSpacing: 0.9, fontFamily: 'Inter_700Bold' },
+} as const;

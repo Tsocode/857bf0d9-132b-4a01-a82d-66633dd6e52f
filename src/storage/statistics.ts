@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import type { Statistics } from '@/src/types/statistics';
+import { captureProgressGeneration, writeProgressItem } from './progressWrites';
 
 const STORAGE_KEY = 'sumora.statistics';
 let writeQueue: Promise<void> = Promise.resolve();
@@ -12,16 +13,16 @@ export const INITIAL_STATISTICS: Statistics = {
   completedPuzzles: [],
 };
 
-export async function saveStatistics(statistics: Statistics): Promise<void> {
-  const action = writeQueue.then(() => AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(statistics)));
+export async function saveStatistics(statistics: Statistics, expectedGeneration = captureProgressGeneration()): Promise<void> {
+  const action = writeQueue.then(() => writeProgressItem(STORAGE_KEY, JSON.stringify(statistics), expectedGeneration));
   writeQueue = action.catch(() => {});
   await action;
 }
 
-export async function loadStatistics(): Promise<Statistics> {
+export async function loadStatistics(expectedGeneration = captureProgressGeneration()): Promise<Statistics> {
   const stored = await AsyncStorage.getItem(STORAGE_KEY);
   if (!stored) {
-    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(INITIAL_STATISTICS));
+    await writeProgressItem(STORAGE_KEY, JSON.stringify(INITIAL_STATISTICS), expectedGeneration);
     return INITIAL_STATISTICS;
   }
 

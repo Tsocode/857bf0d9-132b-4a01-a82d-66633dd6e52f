@@ -1,8 +1,9 @@
-import * as Haptics from 'expo-haptics';
 import type { PropsWithChildren } from 'react';
 import type { PressableProps, StyleProp, ViewStyle } from 'react-native';
 import { Pressable } from 'react-native';
-import Animated, { useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import { useEffectiveReducedMotion } from '@/src/hooks/useEffectiveReducedMotion';
+import { hapticFeedback } from '@/src/services/haptics';
 
 type Props = PropsWithChildren<
   PressableProps & {
@@ -23,7 +24,7 @@ export function PressableScale({
   ...props
 }: Props) {
   const scale = useSharedValue(1);
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useEffectiveReducedMotion();
 
   const animateTo = (value: number) => {
     if (reduceMotion) {
@@ -49,7 +50,7 @@ export function PressableScale({
         props.onPressOut?.(event);
       }}
       onPress={(event) => {
-        if (haptic) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+        if (haptic) void hapticFeedback('light');
         onPress?.(event);
       }}
       style={[style, { transform: [{ scale }] }]}

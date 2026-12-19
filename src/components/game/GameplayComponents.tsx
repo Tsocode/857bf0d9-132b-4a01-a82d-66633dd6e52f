@@ -53,7 +53,7 @@ export function TargetPanel({ target }: { target: number }) {
     <View style={[styles.target, { backgroundColor: theme.surface, borderColor: theme.border }]}>
       <Text style={[styles.targetLabel, { color: theme.secondaryText }]}>TARGET SUM</Text>
       <Text style={[styles.targetValue, { color: theme.primaryAccent }]}>{target}</Text>
-      <Text style={[styles.targetText, { color: theme.secondaryText }]}>Connect adjacent numbers to reach the target.</Text>
+      <Text style={[styles.targetText, { color: theme.secondaryText }]}>Match each target before moves run out.</Text>
     </View>
   );
 }

@@ -28,5 +28,6 @@ export type PuzzleGameState = {
   successfulSubmissions: number;
   incorrectSubmissions: number;
   hintsUsed: number;
+  rewardedHintsGranted?: number;
   finishedAt?: number;
 };

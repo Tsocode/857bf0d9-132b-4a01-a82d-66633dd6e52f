@@ -1,5 +1,5 @@
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useEffect, useRef } from 'react';
+import { Alert, Animated, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -10,14 +10,28 @@ import { useTheme } from '@/src/theme/ThemeProvider';
 import { PuzzleBoard } from './PuzzleBoard';
 import { GameControls, GameHeader, GameStats, TargetPanel } from './GameplayComponents';
 import { PauseModal, SelectionPanel } from './Overlays';
+import { showRewardedHint } from '@/src/services/monetization/ads';
+import { useEffectiveReducedMotion } from '@/src/hooks/useEffectiveReducedMotion';
 
 export function GameplayScreen({ mode, difficulty, seed, puzzleDate, startFresh }: { mode: Mode; difficulty: Difficulty; seed?: number; puzzleDate?: string; startFresh?: boolean }) {
-  const { theme } = useTheme();
+  const { theme, preferences } = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const game = usePuzzleGame(mode, difficulty, seed, puzzleDate, startFresh);
   const gridSize = DIFFICULTIES[difficulty].gridSize;
   const navigatedToResult = useRef(false);
+  const [restartConfirmationVisible, setRestartConfirmationVisible] = useState(false);
+  const [rewardMessage, setRewardMessage] = useState<string | null>(null);
+  const seenRewardEvents = useRef(new Set<string>());
+  const reducedMotion = useEffectiveReducedMotion();
+  const [scoreMotion] = useState(() => new Animated.Value(0));
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+
+  useEffect(() => {
+    if (game.scoreIncrement === null || reducedMotion) return;
+    scoreMotion.setValue(0);
+    Animated.timing(scoreMotion, { toValue: 1, duration: 550, useNativeDriver: true }).start();
+  }, [game.scoreIncrement, reducedMotion, scoreMotion]);
 
   useEffect(() => {
     if (!game.resultId || navigatedToResult.current) return;
@@ -37,10 +51,11 @@ export function GameplayScreen({ mode, difficulty, seed, puzzleDate, startFresh 
   };
 
   const confirmRestart = () => {
-    Alert.alert('Restart puzzle?', 'Your current score and moves will be reset.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Restart', style: 'destructive', onPress: game.restart },
-    ]);
+    if (!preferences.confirmRestart) {
+      game.restart();
+      return;
+    }
+    setRestartConfirmationVisible(true);
   };
 
   if (!game.loaded) {
@@ -54,12 +69,18 @@ export function GameplayScreen({ mode, difficulty, seed, puzzleDate, startFresh 
   return (
     <View style={[styles.screen, { backgroundColor: theme.background }]}>
       <ScrollView
+        ref={scrollRef}
         contentContainerStyle={[styles.content, { paddingTop: insets.top, paddingBottom: insets.bottom + 24 }]}
         showsVerticalScrollIndicator={false}
       >
         <GameHeader mode={mode} difficulty={difficulty} onBack={confirmHome} onPause={game.pause} />
         <GameStats state={game.state} />
         <TargetPanel target={game.currentTarget} />
+        {game.hintMessage ? (
+          <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={[styles.hintMessage, { color: theme.primaryText, backgroundColor: theme.elevatedSurface, borderColor: theme.primaryAccent }]}>
+            {game.hintMessage}
+          </Text>
+        ) : null}
         <View style={styles.boardWrap}>
           <PuzzleBoard
             board={game.state.board}
@@ -68,19 +89,56 @@ export function GameplayScreen({ mode, difficulty, seed, puzzleDate, startFresh 
             hintPath={game.hintPath}
             isLocked={game.isLocked}
             errorPulse={game.errorPulse}
+            success={game.isLocked && game.selected.length > 1}
             onSelect={game.selectIndex}
             onSubmit={game.submit}
+            onDragStart={game.beginDrag}
+            onDragCancel={game.cancelDrag}
           />
         </View>
-        <SelectionPanel sum={game.runningSum} target={game.currentTarget} onSubmit={game.submit} />
+        <Text style={[styles.guide, { color: theme.secondaryText }]}>Tap neighbors and Submit, or drag and release.</Text>
+        <SelectionPanel sum={game.runningSum} target={game.currentTarget} onSubmit={game.submit} showTotal={preferences.showSelectionTotal} />
         <GameControls
           hintsRemaining={game.state.hintsRemaining}
-          onHint={game.hint}
+          onHint={() => {
+            game.hint();
+            scrollRef.current?.scrollTo({ y: 0, animated: !reducedMotion });
+          }}
           onClear={game.clearSelection}
           onRestart={confirmRestart}
         />
+        <Pressable accessibilityRole="button" onPress={() => router.push('/how-to-play')} style={styles.helpLink}>
+          <Text style={[styles.helpLabel, { color: theme.primaryAccent }]}>How to play</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Watch an ad for an optional bonus hint"
+          onPress={() => {
+            void showRewardedHint().then((result) => {
+              if (result.rewardEarned && result.rewardEventId && !seenRewardEvents.current.has(result.rewardEventId)) {
+                seenRewardEvents.current.add(result.rewardEventId);
+                if (game.grantRewardedHint()) setRewardMessage('Bonus hint granted. It was not taken from your three free hints.');
+                else setRewardMessage('This attempt has reached its optional bonus-hint limit.');
+              } else {
+                setRewardMessage(result.status === 'unsupported'
+                  ? 'Rewarded hints are not supported on this platform.'
+                  : 'Optional rewarded hints are not available in this build. You can keep playing with your free hints.');
+              }
+            }).catch((failure) => {
+              console.error('Unable to request a rewarded hint', failure);
+              setRewardMessage('The optional hint is unavailable. You can continue playing without it.');
+            });
+          }}
+          style={styles.rewardedHint}
+        >
+          <Text style={[styles.rewardedHintLabel, { color: theme.secondaryText }]}>Watch ad for a hint</Text>
+        </Pressable>
+        {rewardMessage ? <Text accessibilityRole="alert" style={[styles.rewardMessage, { color: theme.secondaryText }]}>{rewardMessage}</Text> : null}
         {game.scoreIncrement !== null ? (
-          <Text style={[styles.scoreIncrement, { color: theme.rewardAccent }]}>+{game.scoreIncrement}</Text>
+          <Animated.Text style={[styles.scoreIncrement, { color: theme.rewardAccent }, !reducedMotion && {
+            opacity: scoreMotion.interpolate({ inputRange: [0, 0.6, 1], outputRange: [1, 1, 0] }),
+            transform: [{ translateY: scoreMotion.interpolate({ inputRange: [0, 1], outputRange: [0, -24] }) }],
+          }]}>+{game.scoreIncrement}</Animated.Text>
         ) : null}
         {game.incorrectMessage ? (
           <Text style={[styles.incorrectMessage, { color: theme.error }]}>{game.incorrectMessage}</Text>
@@ -96,6 +154,22 @@ export function GameplayScreen({ mode, difficulty, seed, puzzleDate, startFresh 
         }}
         onHome={confirmHome}
       />
+      <Modal visible={restartConfirmationVisible} transparent animationType="fade" onRequestClose={() => setRestartConfirmationVisible(false)}>
+        <View style={styles.confirmBackdrop}>
+          <View accessibilityRole="alert" style={[styles.confirmDialog, { backgroundColor: theme.elevatedSurface, borderColor: theme.border }]}>
+            <Text style={[styles.confirmTitle, { color: theme.primaryText }]}>Restart puzzle?</Text>
+            <Text style={[styles.confirmMessage, { color: theme.secondaryText }]}>Your current score and moves will be reset.</Text>
+            <View style={styles.confirmActions}>
+              <Pressable accessibilityRole="button" onPress={() => setRestartConfirmationVisible(false)} style={[styles.confirmButton, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+                <Text style={[styles.confirmButtonText, { color: theme.primaryText }]}>Cancel</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" onPress={() => { setRestartConfirmationVisible(false); game.restart(); }} style={[styles.confirmButton, { backgroundColor: theme.destructiveAccent }]}>
+                <Text style={[styles.confirmButtonText, { color: '#FFFFFF' }]}>Restart</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -104,6 +178,10 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { width: '100%', maxWidth: 520, alignSelf: 'center', paddingHorizontal: 24 },
   boardWrap: { marginTop: 20, width: '100%' },
+  guide: { marginTop: 10, fontFamily: 'Inter_400Regular', fontSize: 12, lineHeight: 17, textAlign: 'center' },
+  helpLink: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  helpLabel: { fontFamily: 'Inter_600SemiBold', fontSize: 13, textDecorationLine: 'underline' },
+  hintMessage: { marginTop: 12, padding: 10, borderWidth: 1, borderRadius: 12, fontFamily: 'Inter_600SemiBold', fontSize: 13, lineHeight: 19 },
   scoreIncrement: {
     position: 'absolute',
     right: 32,
@@ -120,4 +198,14 @@ const styles = StyleSheet.create({
     fontSize: 13,
     textAlign: 'center',
   },
+  rewardedHint: { minHeight: 44, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
+  rewardedHintLabel: { fontFamily: 'Inter_500Medium', fontSize: 12, textDecorationLine: 'underline' },
+  rewardMessage: { fontFamily: 'Inter_400Regular', fontSize: 11, lineHeight: 16, textAlign: 'center', paddingHorizontal: 8 },
+  confirmBackdrop: { flex: 1, padding: 24, backgroundColor: 'rgba(5, 10, 20, 0.72)', justifyContent: 'center', alignItems: 'center' },
+  confirmDialog: { width: '100%', maxWidth: 360, borderRadius: 20, borderWidth: 1, padding: 20 },
+  confirmTitle: { fontFamily: 'Inter_700Bold', fontSize: 18, lineHeight: 24 },
+  confirmMessage: { fontFamily: 'Inter_400Regular', fontSize: 14, lineHeight: 21, marginTop: 10 },
+  confirmActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10, marginTop: 20 },
+  confirmButton: { minWidth: 96, minHeight: 44, paddingHorizontal: 16, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  confirmButtonText: { fontFamily: 'Inter_600SemiBold', fontSize: 13 },
 });

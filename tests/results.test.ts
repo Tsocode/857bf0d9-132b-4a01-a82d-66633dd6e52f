@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { calculateAccuracy, formatResultShareText, type ResultSnapshot } from '../src/game/results';
+import { calculateAccuracy, createTerminalResult, formatResultShareText, type ResultSnapshot } from '../src/game/results';
 import { calculateStarRating } from '../src/game/rating';
 import { DIFFICULTIES } from '../src/game/config';
 import { generateBoard, generateObjectives } from '../src/game/generator';
 import { applyGravityAndRefill } from '../src/game/reducer';
 import { findPath } from '../src/game/solver';
-import type { Difficulty } from '../src/game/types';
+import type { Difficulty, PuzzleGameState } from '../src/game/types';
 
 const baseResult: ResultSnapshot = {
   resultId: 'practice:123:456',
@@ -58,9 +58,30 @@ test('personal best is based on previous best, not post-update best', () => {
   assert.equal(baseResult.personalBest, true);
 });
 
+test('terminal recovery derives the same score, accuracy, rating, and daily streak from saved game state', () => {
+  const timestamp = new Date(2026, 11, 16, 12).getTime();
+  const state: PuzzleGameState = {
+    mode: 'daily', difficulty: 'hard', seed: 777, puzzleDate: '2026-12-16', board: [],
+    objectives: [{ target: 5, completed: true }, { target: 8, completed: false }],
+    objectiveIndex: 1, score: 1200, movesRemaining: 2, hintsRemaining: 1,
+    status: 'failure', completionStatus: 'failed', attemptId: 'daily:777:123',
+    successfulSubmissions: 1, incorrectSubmissions: 1, hintsUsed: 2, finishedAt: timestamp,
+  };
+  const result = createTerminalResult(state, {
+    dayStreak: 1, puzzlesSolved: 4, bestScore: 1000, completedPuzzles: [], lastDailyDate: '2026-12-15',
+  }, timestamp + 1000);
+  assert.equal(result.completionTimestamp, timestamp);
+  assert.equal(result.outcome, 'failure');
+  assert.equal(result.accuracy, 50);
+  assert.equal(result.starRating, 1);
+  assert.equal(result.personalBest, false);
+  assert.equal(result.dailyStreakIncreased, false);
+  assert.equal(result.objectivesCompleted, 1);
+});
+
 test('share text uses actual values and no private puzzle data', () => {
   const text = formatResultShareText(baseResult);
-  assert.match(text, /Sumora — Practice/);
+  assert.match(text, /Tally Blast — Practice/);
   assert.match(text, /Medium/);
   assert.match(text, /Score: 1,120/);
   assert.match(text, /Targets: 5\/5/);

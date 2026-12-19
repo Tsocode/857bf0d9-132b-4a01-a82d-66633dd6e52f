@@ -1,18 +1,18 @@
 import { Ionicons } from '@expo/vector-icons';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import * as Haptics from 'expo-haptics';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, AppState, Easing, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { calendarMonth, dailySeedForDate, EARLIEST_DAILY_DATE, isAvailableDailyDate, localDateString, parseCalendarDate } from '@/src/game/calendar';
+import { calendarMonth, dailySeedForDate, EARLIEST_DAILY_DATE, isAvailableDailyDate, localDateString, parseCalendarDate, selectionAfterDayChange } from '@/src/game/calendar';
 import { monthlyProgress, streaks, type Achievement, type DailyLedger } from '@/src/game/daily';
 import { DIFFICULTIES } from '@/src/game/config';
 import { loadDailyData } from '@/src/storage/dailyLedger';
 import { loadGameState } from '@/src/storage/gameState';
+import { recoverPendingTerminalGames } from '@/src/storage/analytics';
 import { useTheme } from '@/src/theme/ThemeProvider';
+import { useEffectiveReducedMotion } from '@/src/hooks/useEffectiveReducedMotion';
+import { hapticFeedback } from '@/src/services/haptics';
 
 const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const ACHIEVEMENTS: Record<string, string> = {
@@ -26,7 +26,7 @@ export function DailyDashboard() {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = useEffectiveReducedMotion();
   const [today, setToday] = useState(() => localDateString());
   const [selected, setSelected] = useState(() => localDateString());
   const [month, setMonth] = useState(() => localDateString().slice(0, 7));
@@ -47,11 +47,12 @@ export function DailyDashboard() {
   const navigating = useRef(false);
   const changingMonth = useRef(false);
   const previousAchievements = useRef<Set<string> | null>(null);
+  const previousToday = useRef(today);
 
   const refresh = useCallback(() => {
     const now = localDateString();
     setToday(now);
-    loadDailyData().then((data) => {
+    recoverPendingTerminalGames().then(() => loadDailyData()).then((data) => {
       setLedger(data.ledger);
       setAchievements(data.achievements);
       if (!reducedMotion && previousAchievements.current && data.achievements.some(
@@ -81,6 +82,18 @@ export function DailyDashboard() {
     const timer = setInterval(refresh, 60_000);
     return () => { subscription.remove(); clearInterval(timer); };
   }, [refresh]);
+
+  useEffect(() => {
+    const old = previousToday.current;
+    if (old !== today) {
+      const next = selectionAfterDayChange(old, today, selected, month);
+      if (next.selected !== selected) {
+        setSelected(next.selected);
+        setMonth(next.month);
+      }
+      previousToday.current = today;
+    }
+  }, [today, selected, month]);
 
   useEffect(() => {
     if (!reducedMotion) Animated.timing(entrance, { toValue: 1, duration: 280, easing: Easing.out(Easing.cubic), useNativeDriver: NATIVE_ANIMATION }).start();
@@ -153,9 +166,7 @@ export function DailyDashboard() {
       selectionAnimation.setValue(0);
       Animated.timing(selectionAnimation, { toValue: 1, duration: 160, useNativeDriver: false }).start();
     }
-    AsyncStorage.getItem('sumora.haptics').then((setting) => {
-      if (setting !== 'off') return Haptics.selectionAsync();
-    }).catch((failure) => console.warn('Haptic feedback unavailable', failure));
+    void hapticFeedback('light');
   };
   const animateButton = (pressed: boolean) => {
     if (reducedMotion) return;
@@ -178,7 +189,7 @@ export function DailyDashboard() {
           <View style={styles.headingRow}>
             <View style={styles.headingText}>
               <Text style={[styles.heading, title]}>Daily challenge</Text>
-              <Text style={[styles.subtitle, label]}>A fresh puzzle. A sharper mind. Every day.</Text>
+              <Text style={[styles.subtitle, label]}>Pick a date, then play its puzzle.</Text>
             </View>
             <Pressable onPress={() => setInfo(true)} accessibilityRole="button" accessibilityLabel="How daily challenges work" style={[styles.iconButton, { backgroundColor: theme.elevatedSurface, borderColor: theme.border }]}>
               <Ionicons name="help-circle-outline" size={22} color={theme.secondaryText} />

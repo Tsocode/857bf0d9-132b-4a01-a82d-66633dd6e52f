@@ -31,6 +31,12 @@ export function dailySeedForDate(value: string): number {
   return hashSeed(`sumora-daily-${value}`);
 }
 
+export function selectionAfterDayChange(previousToday: string, today: string, selected: string, month: string) {
+  return selected === previousToday && previousToday !== today
+    ? { selected: today, month: today.slice(0, 7) }
+    : { selected, month };
+}
+
 export function calendarMonth(year: number, month: number): (string | null)[] {
   const first = new Date(year, month - 1, 1, 12);
   const days = new Date(year, month, 0, 12).getDate();

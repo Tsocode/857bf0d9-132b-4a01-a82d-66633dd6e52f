@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import type { Difficulty } from '@/src/game/types';
+import { captureProgressGeneration, removeProgressItem, writeProgressItem } from './progressWrites';
 
 export const PRACTICE_SESSION_KEY = 'sumora.practice.active.v1';
 export const PRACTICE_SESSION_SCHEMA = 1;
@@ -31,16 +32,16 @@ export async function loadPracticeSession(): Promise<PracticeSessionPointer | nu
   }
 }
 
-export async function savePracticeSession(seed: number, difficulty: Difficulty): Promise<void> {
-  await AsyncStorage.setItem(PRACTICE_SESSION_KEY, JSON.stringify({
+export async function savePracticeSession(seed: number, difficulty: Difficulty, expectedGeneration = captureProgressGeneration()): Promise<void> {
+  await writeProgressItem(PRACTICE_SESSION_KEY, JSON.stringify({
     seed,
     difficulty,
     updatedAt: Date.now(),
     status: 'unfinished',
     schemaVersion: PRACTICE_SESSION_SCHEMA,
-  } satisfies PracticeSessionPointer));
+  } satisfies PracticeSessionPointer), expectedGeneration);
 }
 
-export async function clearPracticeSession(): Promise<void> {
-  await AsyncStorage.removeItem(PRACTICE_SESSION_KEY);
+export async function clearPracticeSession(expectedGeneration = captureProgressGeneration()): Promise<void> {
+  await removeProgressItem(PRACTICE_SESSION_KEY, expectedGeneration);
 }

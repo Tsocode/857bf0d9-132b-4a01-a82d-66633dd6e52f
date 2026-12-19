@@ -1,6 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import * as Haptics from 'expo-haptics';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -13,9 +11,9 @@ import { DIFFICULTIES } from '@/src/game/config';
 import type { Difficulty } from '@/src/game/types';
 import { createPracticeSeed } from '@/src/hooks/usePuzzleGame';
 import { loadPracticeSession, clearPracticeSession, type PracticeSessionPointer } from '@/src/storage/practiceSession';
-import { loadPracticeDifficulty, savePracticeDifficulty } from '@/src/storage/preferences';
 import { loadGameState } from '@/src/storage/gameState';
 import { useTheme } from '@/src/theme/ThemeProvider';
+import { hapticFeedback } from '@/src/services/haptics';
 
 function isDifficulty(value: unknown): value is Difficulty {
   return value === 'easy' || value === 'medium' || value === 'hard';
@@ -34,10 +32,10 @@ export default function PracticeScreen() {
 }
 
 function PracticeSelection() {
-  const { theme } = useTheme();
+  const { theme, preferences, updatePreferences } = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const [selected, setSelected] = useState<Difficulty>('medium');
+  const [selected, setSelected] = useState<Difficulty>(preferences.practiceDifficulty);
   const [resume, setResume] = useState<PracticeSessionPointer | null>(null);
   const [resumeDetails, setResumeDetails] = useState<{ objectives: number; moves: number } | null>(null);
   const [navigating, setNavigating] = useState(false);
@@ -46,9 +44,8 @@ function PracticeSelection() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([loadPracticeDifficulty(), loadPracticeSession()]).then(([savedDifficulty, savedSession]) => {
+    loadPracticeSession().then((savedSession) => {
       if (!active) return;
-      setSelected(savedDifficulty ?? 'medium');
       setResume(savedSession);
       if (savedSession) {
         loadGameState('practice', savedSession.seed).then((game) => {
@@ -57,9 +54,15 @@ function PracticeSelection() {
             objectives: game.objectives.filter((objective) => objective.completed).length,
             moves: game.movesRemaining,
           });
-        }).catch(() => {});
+        }).catch((failure) => {
+          console.error('Unable to load resumable practice puzzle', failure);
+          if (active) Alert.alert('Unable to load practice', 'The saved practice puzzle could not be opened.');
+        });
       }
-    }).catch(() => {});
+    }).catch((failure) => {
+      console.error('Unable to load practice session', failure);
+      if (active) Alert.alert('Unable to load practice', 'Saved practice information could not be loaded.');
+    });
     Animated.parallel([
       Animated.timing(fade, { toValue: 1, duration: 280, useNativeDriver: true }),
       Animated.timing(translateY, { toValue: 0, duration: 280, useNativeDriver: true }),
@@ -69,9 +72,13 @@ function PracticeSelection() {
 
   const selectDifficulty = async (difficulty: Difficulty) => {
     setSelected(difficulty);
-    await savePracticeDifficulty(difficulty).catch(() => {});
-    const haptics = await AsyncStorage.getItem('sumora.haptics');
-    if (haptics !== 'off') await Haptics.selectionAsync();
+    try {
+      await updatePreferences({ practiceDifficulty: difficulty });
+      await hapticFeedback('light');
+    } catch (failure) {
+      console.error('Unable to save practice difficulty', failure);
+      Alert.alert('Could not save difficulty', 'Please try selecting the difficulty again.');
+    }
   };
 
   const startPractice = (seed: number) => {
@@ -90,8 +97,10 @@ function PracticeSelection() {
           text: 'Start new',
           style: 'destructive',
           onPress: () => {
-            clearPracticeSession().catch(() => {});
-            startPractice(createPracticeSeed());
+            clearPracticeSession().then(() => startPractice(createPracticeSeed())).catch((failure) => {
+              console.error('Unable to clear practice session', failure);
+              Alert.alert('Could not start new puzzle', 'The saved practice puzzle could not be cleared.');
+            });
           },
         },
       ],
@@ -121,7 +130,7 @@ function PracticeSelection() {
 
           <View style={styles.hero}>
             <Text style={[styles.heroTitle, { color: theme.primaryText }]}>Find your level.</Text>
-            <Text style={[styles.heroDescription, { color: theme.secondaryText }]}>A challenge for every kind of mind.</Text>
+            <Text style={[styles.heroDescription, { color: theme.secondaryText }]}>Choose a difficulty, then start a puzzle.</Text>
           </View>
 
           {resume ? (

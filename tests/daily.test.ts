@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { addCalendarDays, calendarMonth, dailySeedForDate, EARLIEST_DAILY_DATE, isAvailableDailyDate, parseCalendarDate } from '../src/game/calendar';
+import { addCalendarDays, calendarMonth, dailySeedForDate, EARLIEST_DAILY_DATE, isAvailableDailyDate, parseCalendarDate, selectionAfterDayChange } from '../src/game/calendar';
 import { mergeDailyResult, monthlyProgress, streaks, updateAchievements, type DailyLedger } from '../src/game/daily';
 import { hashSeed } from '../src/game/random';
 import type { ResultSnapshot } from '../src/game/results';
@@ -35,6 +35,11 @@ test('strict date validation, leap year, bounds, year and DST boundaries', () =>
   assert.equal(addCalendarDays('2026-12-31', 1), '2027-01-01');
   assert.equal(addCalendarDays('2026-03-08', 1), '2026-03-09');
   assert.equal(dailySeedForDate('2026-12-16'), hashSeed('sumora-daily-2026-12-16'));
+});
+
+test('midnight follows today without changing an intentional historical selection', () => {
+  assert.deepEqual(selectionAfterDayChange('2026-12-31', '2027-01-01', '2026-12-31', '2026-12'), { selected: '2027-01-01', month: '2027-01' });
+  assert.deepEqual(selectionAfterDayChange('2026-12-31', '2027-01-01', '2026-12-20', '2026-12'), { selected: '2026-12-20', month: '2026-12' });
 });
 
 test('replays improve records without duplicate credit; practice and failures do not count', () => {

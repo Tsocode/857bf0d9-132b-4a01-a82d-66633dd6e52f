@@ -7,7 +7,7 @@ import { PrimaryButton } from '@/src/components/ui/PrimaryButton';
 import { PuzzlePreview } from './PuzzlePreview';
 
 export function DailyChallengeCard() {
-  const { theme, isDark } = useTheme();
+  const { theme, isDark, preferences } = useTheme();
   const router = useRouter();
   const content = (
     <View style={styles.content}>
@@ -20,7 +20,7 @@ export function DailyChallengeCard() {
         </View>
         <Text style={[styles.title, { color: theme.primaryText }]}>Find your flow.</Text>
         <Text style={[styles.description, { color: theme.secondaryText }]}>
-          Connect numbers. Hit the target.
+          One puzzle each day. Complete it today to build a streak.
         </Text>
       </View>
 
@@ -39,7 +39,7 @@ export function DailyChallengeCard() {
   if (isDark) {
     return (
       <LinearGradient
-        colors={['#141E30', '#0B1120']}
+        colors={preferences.visualStyle === 'blast' ? ['#4C1D95', '#21154E'] : ['#141E30', '#0B1120']}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={[styles.card, { borderColor: '#2A3B50' }]}
@@ -58,7 +58,7 @@ export function DailyChallengeCard() {
 
 const styles = StyleSheet.create({
   card: {
-    height: 286,
+    minHeight: 286,
     borderRadius: 24,
     borderWidth: 1,
   },
@@ -74,14 +74,14 @@ const styles = StyleSheet.create({
   },
   dot: { width: 7, height: 7, borderRadius: 4, marginRight: 7 },
   labelText: {
-    fontFamily: 'Inter_700Bold',
+    fontFamily: 'Fredoka_700Bold',
     fontSize: 11,
     lineHeight: 14,
     letterSpacing: 0.9,
   },
   title: {
     marginTop: 8,
-    fontFamily: 'Inter_700Bold',
+    fontFamily: 'Fredoka_700Bold',
     fontSize: 25,
     lineHeight: 30,
   },

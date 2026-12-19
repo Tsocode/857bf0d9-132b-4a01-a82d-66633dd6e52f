@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import * as Haptics from 'expo-haptics';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
 import { Alert } from 'react-native';
 
 import { DIFFICULTIES } from '@/src/game/config';
@@ -9,16 +8,19 @@ import { applyGravityAndRefill, ensureNextObjectiveSolvable } from '@/src/game/r
 import { mulberry32, hashSeed } from '@/src/game/random';
 import { basePathScore, evaluateSubmission, victoryBonus } from '@/src/game/scoring';
 import { findPath } from '@/src/game/solver';
-import { isOrthogonallyAdjacent, pathSum } from '@/src/game/validation';
-import type { Difficulty, Mode, Point, PuzzleGameState } from '@/src/game/types';
+import { EMPTY_HINT, updateHintDisplay } from '@/src/game/hintDisplay';
+import { pathSum, selectPathTile } from '@/src/game/validation';
+import type { Difficulty, Mode, PuzzleGameState } from '@/src/game/types';
 import { loadGameState, saveGameState } from '@/src/storage/gameState';
-import { loadStatistics, saveStatistics } from '@/src/storage/statistics';
+import { loadStatistics } from '@/src/storage/statistics';
 import { clearPracticeSession, savePracticeSession } from '@/src/storage/practiceSession';
-import { createAttemptId, createPuzzleId, calculateAccuracy, type ResultSnapshot } from '@/src/game/results';
-import { calculateStarRating } from '@/src/game/rating';
-import { saveResult } from '@/src/storage/results';
+import { createAttemptId, createTerminalResult } from '@/src/game/results';
 import { dailySeedForDate } from '@/src/game/calendar';
-import { recordDailyResult } from '@/src/storage/dailyLedger';
+import { recordTerminalResult } from '@/src/storage/analytics';
+import { captureProgressGeneration } from '@/src/storage/progressWrites';
+import { hapticFeedback } from '@/src/services/haptics';
+import { playGameSound, type GameAudioPlayers, type SoundCue } from '@/src/services/audio';
+import { usePreferences } from '@/src/theme/ThemeProvider';
 
 export function localDateString(date = new Date()) {
   const year = date.getFullYear();
@@ -59,14 +61,33 @@ function createInitialState(mode: Mode, difficulty: Difficulty, seed: number, pu
     successfulSubmissions: 0,
     incorrectSubmissions: 0,
     hintsUsed: 0,
+    rewardedHintsGranted: 0,
   };
 }
 
 export function usePuzzleGame(mode: Mode, difficulty: Difficulty = 'medium', suppliedSeed?: number, puzzleDate?: string, startFresh = false) {
+  const { preferences } = usePreferences();
+  const selectionPlayer = useAudioPlayer(require('../../assets/audio/tile-select.wav'));
+  const successPlayer = useAudioPlayer(require('../../assets/audio/target-success.wav'));
+  const incorrectPlayer = useAudioPlayer(require('../../assets/audio/target-incorrect.wav'));
+  const victoryPlayer = useAudioPlayer(require('../../assets/audio/victory.wav'));
+  const failurePlayer = useAudioPlayer(require('../../assets/audio/failure.wav'));
+  const audioPlayers: GameAudioPlayers = useMemo(() => ({
+    selection: selectionPlayer,
+    success: successPlayer,
+    incorrect: incorrectPlayer,
+    victory: victoryPlayer,
+    failure: failurePlayer,
+  }), [selectionPlayer, successPlayer, incorrectPlayer, victoryPlayer, failurePlayer]);
+  const sound = useCallback((cue: SoundCue) => playGameSound(audioPlayers, cue, preferences.soundEnabled), [audioPlayers, preferences.soundEnabled]);
   const [seed, setSeed] = useState(() => suppliedSeed ?? (mode === 'daily' ? dailySeed() : createPracticeSeed()));
   const [state, setState] = useState<PuzzleGameState>(() => createInitialState(mode, difficulty, seed, puzzleDate));
   const [selected, setSelected] = useState<number[]>([]);
-  const [hintPath, setHintPath] = useState<number[]>([]);
+  const selectedRef = useRef<number[]>([]);
+  const dragStartSelection = useRef<number[]>([]);
+  const submitting = useRef(false);
+  const attemptGeneration = useRef(0);
+  const [hintDisplay, updateHint] = useReducer(updateHintDisplay, EMPTY_HINT);
   const [isLocked, setIsLocked] = useState(false);
   const [errorPulse, setErrorPulse] = useState(false);
   const [scoreIncrement, setScoreIncrement] = useState<number | null>(null);
@@ -75,6 +96,12 @@ export function usePuzzleGame(mode: Mode, difficulty: Difficulty = 'medium', sup
   const [resultId, setResultId] = useState<string | null>(null);
   const completionHandled = useRef(false);
   const resultProcessed = useRef(false);
+
+  useEffect(() => {
+    setAudioModeAsync({ playsInSilentMode: false, interruptionMode: 'mixWithOthers' }).catch((failure) => {
+      console.warn('Unable to configure game audio', failure);
+    });
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -88,6 +115,7 @@ export function usePuzzleGame(mode: Mode, difficulty: Difficulty = 'medium', sup
           successfulSubmissions: restored.successfulSubmissions ?? restored.objectiveIndex,
           incorrectSubmissions: restored.incorrectSubmissions ?? Math.max(0, DIFFICULTIES[difficulty].moves - restored.movesRemaining - restored.objectiveIndex),
           hintsUsed: restored.hintsUsed ?? Math.max(0, 3 - restored.hintsRemaining),
+          rewardedHintsGranted: restored.rewardedHintsGranted ?? 0,
         });
       } else {
         setState(createInitialState(mode, difficulty, seed, puzzleDate));
@@ -102,15 +130,17 @@ export function usePuzzleGame(mode: Mode, difficulty: Difficulty = 'medium', sup
 
   useEffect(() => {
     if (!loaded) return;
-    saveGameState(state).catch((failure) => {
+    const expectedGeneration = captureProgressGeneration();
+    saveGameState(state, expectedGeneration).catch((failure) => {
       console.error('Unable to save puzzle progress', failure);
       Alert.alert('Unable to save puzzle', 'Your progress may not be saved. Check your device storage.');
     });
     if (mode === 'practice') {
       if (state.status === 'playing' && state.completionStatus === 'unfinished') {
-        savePracticeSession(seed, state.difficulty).catch(() => {});
-      } else {
-        clearPracticeSession().catch(() => {});
+        savePracticeSession(seed, state.difficulty, expectedGeneration).catch((failure) => {
+          console.error('Unable to save practice session', failure);
+          Alert.alert('Unable to save practice', 'Your active practice puzzle may not be available to resume.');
+        });
       }
     }
   }, [loaded, mode, seed, state]);
@@ -121,59 +151,51 @@ export function usePuzzleGame(mode: Mode, difficulty: Difficulty = 'medium', sup
   );
   const currentTarget = state.objectives[state.objectiveIndex]?.target ?? 0;
 
-  const haptic = useCallback(async (kind: 'light' | 'success' | 'error') => {
-    const enabled = await AsyncStorage.getItem('sumora.haptics');
-    if (enabled === 'off') return;
-    if (kind === 'success') await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    else if (kind === 'error') await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-    else await Haptics.selectionAsync();
+  const haptic = useCallback((kind: 'light' | 'success' | 'error') => {
+    void hapticFeedback(kind);
   }, []);
 
   const clearSelection = useCallback(() => {
+    selectedRef.current = [];
     setSelected([]);
-    setHintPath([]);
+    updateHint({ type: 'clear' });
   }, []);
 
   const selectIndex = useCallback((index: number) => {
-    if (isLocked || state.status !== 'playing') return;
-    setHintPath([]);
-    setSelected((current) => {
-      if (current.includes(index)) {
-        const previousIndex = current[current.length - 2];
-        if (previousIndex === index) return current.slice(0, -1);
-        return current;
-      }
-      if (current.length === 0) {
+    if (submitting.current || isLocked || state.status !== 'playing') return;
+    const current = selectedRef.current;
+    const next = selectPathTile(current, index, DIFFICULTIES[state.difficulty].gridSize);
+    if (next !== current) {
+      selectedRef.current = next;
+      setSelected(next);
+      if (next.length > current.length) {
+        sound('selection');
         haptic('light');
-        return [index];
       }
-      const gridSize = DIFFICULTIES[state.difficulty].gridSize;
-      const last = current[current.length - 1];
-      const lastPoint: Point = { row: Math.floor(last / gridSize), col: last % gridSize };
-      const nextPoint: Point = { row: Math.floor(index / gridSize), col: index % gridSize };
-      if (!isOrthogonallyAdjacent(lastPoint, nextPoint)) return current;
-      haptic('light');
-      return [...current, index];
-    });
-  }, [haptic, isLocked, state.difficulty, state.status]);
+    }
+  }, [haptic, isLocked, sound, state.difficulty, state.status]);
 
   const backtrackIndex = useCallback((index: number) => {
-    setSelected((current) => {
-      const position = current.indexOf(index);
-      if (position >= 0 && position === current.length - 2) return current.slice(0, -1);
-      return current;
-    });
+    const current = selectedRef.current;
+    if (current[current.length - 2] === index) {
+      selectedRef.current = current.slice(0, -1);
+      setSelected(selectedRef.current);
+    }
   }, []);
 
   const submit = useCallback(() => {
-    if (isLocked || state.status !== 'playing') return;
-    const submission = evaluateSubmission(selected.length, runningSum, currentTarget);
+    if (submitting.current || isLocked || state.status !== 'playing') return;
+    const path = selectedRef.current;
+    const submission = evaluateSubmission(path.length, pathSum(path.map((index) => state.board[index].value)), currentTarget);
     if (submission === 'ignored') {
+      selectedRef.current = [];
       setSelected([]);
       return;
     }
+    submitting.current = true;
     const correct = submission === 'correct';
     if (!correct) {
+      sound('incorrect');
       setErrorPulse(true);
       setIncorrectMessage('Incorrect sum · 1 move used');
       haptic('error');
@@ -181,6 +203,7 @@ export function usePuzzleGame(mode: Mode, difficulty: Difficulty = 'medium', sup
         setErrorPulse(false);
         setIncorrectMessage(null);
       }, 900);
+      selectedRef.current = [];
       setSelected([]);
       setState((previous) => ({
         ...previous,
@@ -194,17 +217,21 @@ export function usePuzzleGame(mode: Mode, difficulty: Difficulty = 'medium', sup
         }
         return { ...previous, movesRemaining: nextMoves };
       });
+      submitting.current = false;
       return;
     }
 
     setIsLocked(true);
+    sound('success');
     haptic('success');
-    const points = selected.length;
+    const points = path.length;
     const increment = basePathScore(currentTarget, points);
+    const generation = attemptGeneration.current;
     setScoreIncrement(increment);
-    setTimeout(() => setScoreIncrement(null), 600);
+    setTimeout(() => { if (attemptGeneration.current === generation) setScoreIncrement(null); }, 600);
 
     setTimeout(() => {
+      if (attemptGeneration.current !== generation) return;
       const finishedAt = Date.now();
       setState((previous) => {
         const nextMoves = previous.movesRemaining - 1;
@@ -214,7 +241,7 @@ export function usePuzzleGame(mode: Mode, difficulty: Difficulty = 'medium', sup
         const objectiveIndex = previous.objectiveIndex + 1;
         const refillSeed = mulberry32(previous.seed ^ (previous.movesRemaining * 0x45D9F3B));
         const refillSeedValue = Math.floor(refillSeed() * 0xffffffff) >>> 0;
-        const board = applyGravityAndRefill(previous.board, selected, DIFFICULTIES[previous.difficulty].gridSize, refillSeedValue);
+        const board = applyGravityAndRefill(previous.board, path, DIFFICULTIES[previous.difficulty].gridSize, refillSeedValue);
         let next: PuzzleGameState = {
           ...previous,
           board,
@@ -235,93 +262,45 @@ export function usePuzzleGame(mode: Mode, difficulty: Difficulty = 'medium', sup
         }
         return next;
       });
+      selectedRef.current = [];
       setSelected([]);
-      setHintPath([]);
+      updateHint({ type: 'clear' });
       setIsLocked(false);
+      submitting.current = false;
     }, 220);
-  }, [currentTarget, haptic, isLocked, runningSum, selected, state.status]);
+  }, [currentTarget, haptic, isLocked, sound, state.board, state.status]);
 
   useEffect(() => {
     if (!loaded || (state.status !== 'victory' && state.status !== 'failure')) return;
     if (resultProcessed.current) return;
     resultProcessed.current = true;
-    const outcome = state.status;
-    saveGameState(state).then(() => loadStatistics()).then(async (statistics) => {
-      const previousBest = statistics.bestScore;
-      const victory = outcome === 'victory';
-      const key = `${state.mode}:${state.mode === 'daily' ? state.puzzleDate : state.seed}`;
-      const completed = statistics.completedPuzzles ?? [];
-      let dayStreak = statistics.dayStreak;
-      let lastDailyDate = statistics.lastDailyDate;
-      let streakIncreased = false;
-
-      if (victory && state.mode === 'daily' && state.puzzleDate === localDateString(new Date(state.finishedAt ?? Date.now())) && !completed.includes(key)) {
-        if (lastDailyDate !== state.puzzleDate) {
-          if (lastDailyDate) {
-            const previous = new Date(`${lastDailyDate}T12:00:00`);
-            previous.setDate(previous.getDate() + 1);
-            if (localDateString(previous) === state.puzzleDate) dayStreak += 1;
-            else dayStreak = 1;
-          } else {
-            dayStreak = 1;
-          }
-          streakIncreased = true;
-          lastDailyDate = state.puzzleDate;
-        }
-      }
-
-      if (victory && state.mode !== 'daily') {
-        await saveStatistics({
-          ...statistics,
-          dayStreak,
-          lastDailyDate,
-          puzzlesSolved: completed.includes(key) ? statistics.puzzlesSolved : statistics.puzzlesSolved + 1,
-          bestScore: Math.max(previousBest, state.score),
-          completedPuzzles: completed.includes(key) ? completed : [...completed, key],
-        });
-      }
-
-      const completedObjectives = state.objectives.filter((objective) => objective.completed).length;
-      const totalSubmissions = state.successfulSubmissions + state.incorrectSubmissions;
-      const snapshot: ResultSnapshot = {
-        resultId: state.attemptId,
-        attemptId: state.attemptId,
-        puzzleId: createPuzzleId(state.mode, state.seed, state.puzzleDate),
-        seed: state.seed,
-        mode: state.mode,
-        difficulty: state.difficulty,
-        puzzleDate: state.puzzleDate,
-        completionTimestamp: state.finishedAt ?? Date.now(),
-        outcome,
-        finalScore: state.score,
-        previousBestScore: previousBest,
-        personalBest: outcome === 'victory' && state.score > previousBest,
-        objectivesCompleted: completedObjectives,
-        totalObjectives: state.objectives.length,
-        remainingMoves: state.movesRemaining,
-        successfulSubmissions: state.successfulSubmissions,
-        incorrectSubmissions: state.incorrectSubmissions,
-        totalMoveSubmissions: totalSubmissions,
-        accuracy: calculateAccuracy(state.successfulSubmissions, totalSubmissions),
-        starRating: calculateStarRating(outcome, state.incorrectSubmissions, completedObjectives, state.objectives.length),
-        hintsUsed: state.hintsUsed,
-        dailyStreakIncreased: streakIncreased,
-        schemaVersion: 1,
-      };
-      if (victory && state.mode === 'daily') await recordDailyResult(snapshot);
-      else await saveResult(snapshot);
+    const expectedGeneration = captureProgressGeneration();
+    sound(state.status === 'victory' ? 'victory' : 'failure');
+    saveGameState(state, expectedGeneration).then(() => loadStatistics(expectedGeneration)).then(async (statistics) => {
+      const snapshot = createTerminalResult(state, statistics);
+      await recordTerminalResult(snapshot, expectedGeneration);
+      if (state.mode === 'practice') await clearPracticeSession(expectedGeneration);
       setResultId(snapshot.resultId);
     }).catch((failure) => {
       console.error('Unable to save puzzle result', failure);
       Alert.alert('Unable to save result', 'Your result could not be saved. Reopen the app to retry.');
     });
-  }, [loaded, state]);
+  }, [loaded, sound, state]);
 
   const hint = useCallback(() => {
-    if (isLocked || state.status !== 'playing' || state.hintsRemaining <= 0) return;
+    if (isLocked || state.status !== 'playing') return;
+    if (state.hintsRemaining <= 0) {
+      updateHint({ type: 'message', message: 'No free hints left. You can still play.' });
+      return;
+    }
     const path = findPath(state.board, DIFFICULTIES[state.difficulty].gridSize, currentTarget);
-    if (!path) return;
-    setHintPath(path);
+    if (!path) {
+      updateHint({ type: 'message', message: 'No hint is available for this board. No hint was used.' });
+      return;
+    }
+    selectedRef.current = [];
+    setSelected([]);
+    updateHint({ type: 'show', path, board: state.board });
     setState((previous) => ({
       ...previous,
       hintsRemaining: previous.hintsRemaining - 1,
@@ -329,19 +308,34 @@ export function usePuzzleGame(mode: Mode, difficulty: Difficulty = 'medium', sup
     }));
   }, [currentTarget, isLocked, state.board, state.difficulty, state.hintsRemaining, state.status]);
 
+  const grantRewardedHint = useCallback(() => {
+    if (isLocked || state.status !== 'playing' || (state.rewardedHintsGranted ?? 0) >= 2) return false;
+    setState((previous) => ({
+      ...previous,
+      hintsRemaining: previous.hintsRemaining + 1,
+      rewardedHintsGranted: (previous.rewardedHintsGranted ?? 0) + 1,
+    }));
+    return true;
+  }, [isLocked, state.rewardedHintsGranted, state.status]);
+
   const restart = useCallback(() => {
     const fresh = createInitialState(mode, difficulty, seed, puzzleDate);
+    attemptGeneration.current += 1;
     completionHandled.current = false;
     resultProcessed.current = false;
     setResultId(null);
     setState(fresh);
+    selectedRef.current = [];
+    submitting.current = false;
+    setScoreIncrement(null);
     setSelected([]);
-    setHintPath([]);
+    updateHint({ type: 'clear' });
     setIsLocked(false);
   }, [difficulty, mode, seed, puzzleDate]);
 
   const anotherPuzzle = useCallback(() => {
     if (mode !== 'practice') return;
+    attemptGeneration.current += 1;
     let nextSeed = createPracticeSeed();
     if (nextSeed === seed) nextSeed = (nextSeed ^ 0x9E3779B9) >>> 0;
     setSeed(nextSeed);
@@ -350,8 +344,11 @@ export function usePuzzleGame(mode: Mode, difficulty: Difficulty = 'medium', sup
     resultProcessed.current = false;
     setResultId(null);
     setState(fresh);
+    selectedRef.current = [];
+    submitting.current = false;
+    setScoreIncrement(null);
     setSelected([]);
-    setHintPath([]);
+    updateHint({ type: 'clear' });
     setIncorrectMessage(null);
     setIsLocked(false);
   }, [difficulty, mode, seed]);
@@ -368,7 +365,8 @@ export function usePuzzleGame(mode: Mode, difficulty: Difficulty = 'medium', sup
     state,
     seed,
     selected,
-    hintPath,
+    hintPath: hintDisplay.path,
+    hintMessage: hintDisplay.message,
     runningSum,
     currentTarget,
     isLocked,
@@ -379,9 +377,12 @@ export function usePuzzleGame(mode: Mode, difficulty: Difficulty = 'medium', sup
     loaded,
     selectIndex,
     backtrackIndex,
+    beginDrag: () => { dragStartSelection.current = [...selectedRef.current]; },
+    cancelDrag: () => { selectedRef.current = dragStartSelection.current; setSelected(selectedRef.current); },
     submit,
     clearSelection,
     hint,
+    grantRewardedHint,
     restart,
     anotherPuzzle,
     pause,

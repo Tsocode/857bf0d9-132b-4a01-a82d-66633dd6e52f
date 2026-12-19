@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
-import { useReducedMotion } from 'react-native-reanimated';
 
 import { useTheme } from '@/src/theme/ThemeProvider';
+import { useEffectiveReducedMotion } from '@/src/hooks/useEffectiveReducedMotion';
 
 export function Confetti() {
   const { theme } = useTheme();
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = useEffectiveReducedMotion();
   const [particles] = useState(() => Array.from({ length: 20 }, (_, index) => ({
     progress: new Animated.Value(0),
     x: ((index * 47) % 220) - 110,

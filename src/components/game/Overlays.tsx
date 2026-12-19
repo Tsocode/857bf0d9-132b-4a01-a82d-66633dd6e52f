@@ -2,7 +2,7 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '@/src/theme/ThemeProvider';
 
-export function SelectionPanel({ sum, target, onSubmit }: { sum: number; target: number; onSubmit: () => void }) {
+export function SelectionPanel({ sum, target, onSubmit, showTotal = true }: { sum: number; target: number; onSubmit: () => void; showTotal?: boolean }) {
   const { theme } = useTheme();
   const reached = sum === target;
   const exceeded = sum > target;
@@ -19,14 +19,20 @@ export function SelectionPanel({ sum, target, onSubmit }: { sum: number; target:
         },
       ]}
     >
-      {reached ? (
-        <Text style={[styles.selectionLabel, { color: theme.primaryAccent }]}>Target reached!</Text>
+      {showTotal ? (
+        <>
+          {reached ? (
+            <Text style={[styles.selectionLabel, { color: theme.primaryAccent }]}>Submit · Target reached!</Text>
+          ) : (
+            <Text style={[styles.selectionLabel, { color: theme.secondaryText }]}>Submit · Current sum:</Text>
+          )}
+          <Text style={[styles.selectionValue, { color: exceeded ? theme.error : theme.primaryText }]}>
+            {sum} / {target}
+          </Text>
+        </>
       ) : (
-        <Text style={[styles.selectionLabel, { color: theme.secondaryText }]}>Current sum:</Text>
+        <Text style={[styles.selectionLabel, { color: theme.secondaryText }]}>Submit selected path</Text>
       )}
-      <Text style={[styles.selectionValue, { color: exceeded ? theme.error : theme.primaryText }]}>
-        {sum} / {target}
-      </Text>
     </Pressable>
   );
 }

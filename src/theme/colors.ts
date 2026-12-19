@@ -38,6 +38,8 @@ export type ThemeColors = {
   failureSurface: string;
   failureIconSurface: string;
   inactiveStar: string;
+  selectedSurface: string;
+  destructiveAccent: string;
 };
 
 export const darkTheme: ThemeColors = {
@@ -78,6 +80,8 @@ export const darkTheme: ThemeColors = {
   failureSurface: '#3B3020',
   failureIconSurface: '#4A3820',
   inactiveStar: '#243247',
+  selectedSurface: '#153C36',
+  destructiveAccent: '#FB7185',
 };
 
 export const lightTheme: ThemeColors = {
@@ -118,4 +122,49 @@ export const lightTheme: ThemeColors = {
   failureSurface: '#FEF3C7',
   failureIconSurface: '#FDE68A',
   inactiveStar: '#CBD5E1',
+  selectedSurface: '#D1FAE5',
+  destructiveAccent: '#BE123C',
+};
+
+export const blastDarkTheme: ThemeColors = {
+  ...darkTheme,
+  background: '#0B1120',
+  surface: '#1C1940',
+  elevatedSurface: '#282151',
+  primaryAccent: '#FBBF24',
+  secondaryMint: '#FDE68A',
+  paleMint: '#FFF3B0',
+  primaryButtonText: '#281600',
+  primaryText: '#FFFFFF',
+  secondaryText: '#CBD5E1',
+  border: '#493E78',
+  purpleAccent: '#C4B5FD',
+  lightPurple: '#E9D5FF',
+  purpleIconBackground: '#43316D',
+  dailyChallengeBackground: '#493078',
+  bottomNavigation: '#15112B',
+  tileBackground: '#5B21B6',
+  tileBorder: '#A78BFA',
+  selectedTile: '#FBBF24',
+  selectedTileText: '#281600',
+  selectedSurface: '#4C3574',
+};
+
+export const blastLightTheme: ThemeColors = {
+  ...lightTheme,
+  background: '#F7F2FF',
+  surface: '#FFFFFF',
+  elevatedSurface: '#EDE4FF',
+  primaryAccent: '#6D28D9',
+  secondaryMint: '#6D28D9',
+  primaryButtonText: '#FFFFFF',
+  border: '#D5C5EE',
+  purpleIconBackground: '#E9D5FF',
+  dailyChallengeBackground: '#EDE4FF',
+  bottomNavigation: '#FFFFFF',
+  tileBackground: '#6D28D9',
+  tileBorder: '#5B21B6',
+  selectedTile: '#6D28D9',
+  selectedTileText: '#FFFFFF',
+  selectedSurface: '#E9D5FF',
 };

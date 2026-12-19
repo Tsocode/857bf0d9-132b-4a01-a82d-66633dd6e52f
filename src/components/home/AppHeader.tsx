@@ -21,12 +21,11 @@ export function AppHeader() {
         <Text
           style={[
             styles.wordmark,
-            { color: theme.primaryText, fontFamily: 'Inter_700Bold' },
+            { color: theme.primaryText, fontFamily: 'Fredoka_700Bold' },
           ]}
           allowFontScaling
         >
           {APP_NAME}
-          <Text style={{ color: theme.primaryAccent }}>.</Text>
         </Text>
       </View>
 

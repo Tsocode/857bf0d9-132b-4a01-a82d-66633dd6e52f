@@ -2,29 +2,73 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Animated, Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
-import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Line, Path, Rect } from 'react-native-svg';
 
 import type { ResultSnapshot } from '@/src/game/results';
 import { formatResultShareText } from '@/src/game/results';
 import { createPracticeSeed } from '@/src/hooks/usePuzzleGame';
+import { ACHIEVEMENT_DEFINITIONS } from '@/src/game/achievementDefinitions';
+import { acknowledgeAchievementNotification, claimAchievementNotification } from '@/src/storage/analytics';
 import { useTheme } from '@/src/theme/ThemeProvider';
+import { useEffectiveReducedMotion } from '@/src/hooks/useEffectiveReducedMotion';
 import { Confetti } from './Confetti';
 
 export function ResultsScreen({ result }: { result: ResultSnapshot }) {
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = useEffectiveReducedMotion();
   const victory = result.outcome === 'victory';
   const [navigationLocked, setNavigationLocked] = useState(false);
   const [displayScore, setDisplayScore] = useState(reducedMotion ? result.finalScore : 0);
   const [entrance] = useState(() => new Animated.Value(reducedMotion ? 1 : 0));
   const [entranceY] = useState(() => new Animated.Value(reducedMotion ? 0 : 12));
+  const [starScales] = useState(() => [0, 1, 2].map(() => new Animated.Value(reducedMotion ? 1 : 0.6)));
+  const [notification, setNotification] = useState<string | null>(null);
+  const [notificationMotion] = useState(() => new Animated.Value(0));
+  const [notificationScale] = useState(() => new Animated.Value(1));
+
+  useEffect(() => {
+    let active = true;
+    let timer: ReturnType<typeof setTimeout>;
+    const showNext = () => {
+      claimAchievementNotification().then((id) => {
+        if (!active || !id) return;
+        const definition = ACHIEVEMENT_DEFINITIONS.find((item) => item.id === id);
+        setNotification(definition?.name ?? id);
+        if (reducedMotion) { notificationMotion.setValue(1); notificationScale.setValue(1); }
+        else {
+          notificationScale.setValue(0.8);
+          Animated.parallel([
+            Animated.timing(notificationMotion, { toValue: 1, duration: 220, useNativeDriver: Platform.OS !== 'web' }),
+            Animated.sequence([
+              Animated.timing(notificationScale, { toValue: 1.08, duration: 300, useNativeDriver: Platform.OS !== 'web' }),
+              Animated.timing(notificationScale, { toValue: 1, duration: 150, useNativeDriver: Platform.OS !== 'web' }),
+            ]),
+          ]).start();
+        }
+        timer = setTimeout(() => {
+          const next = () => {
+            if (!active) return;
+            acknowledgeAchievementNotification(id).then(() => {
+              if (active) { setNotification(null); showNext(); }
+            }).catch((failure) => console.error('Unable to acknowledge achievement notification', failure));
+          };
+          if (reducedMotion) { notificationMotion.setValue(0); next(); }
+          else Animated.timing(notificationMotion, { toValue: 0, duration: 180, useNativeDriver: Platform.OS !== 'web' }).start(next);
+        }, 3000);
+      }).catch((failure) => console.error('Unable to show achievement notification', failure));
+    };
+    showNext();
+    return () => { active = false; clearTimeout(timer); };
+  }, [notificationMotion, notificationScale, reducedMotion]);
 
   useEffect(() => {
     if (!reducedMotion) {
+      Animated.stagger(180, starScales.map((scale) =>
+        Animated.timing(scale, { toValue: 1, duration: 280, useNativeDriver: true }),
+      )).start();
       Animated.parallel([
         Animated.timing(entrance, { toValue: 1, duration: 280, useNativeDriver: true }),
         Animated.timing(entranceY, { toValue: 0, duration: 280, useNativeDriver: true }),
@@ -38,7 +82,8 @@ export function ResultsScreen({ result }: { result: ResultSnapshot }) {
       }, 16);
       return () => clearInterval(timer);
     }
-  }, [entrance, entranceY, reducedMotion, result.finalScore]);
+    starScales.forEach((scale) => scale.setValue(1));
+  }, [entrance, entranceY, reducedMotion, result.finalScore, starScales]);
 
   const navigateOnce = (action: () => void) => {
     if (navigationLocked) return;
@@ -77,6 +122,15 @@ export function ResultsScreen({ result }: { result: ResultSnapshot }) {
   return (
     <View style={[styles.screen, { backgroundColor: theme.background }]}>
       {victory ? <Confetti /> : null}
+      {notification ? <Animated.View pointerEvents="none" accessibilityRole="alert" style={{
+        position: 'absolute', top: insets.top + 8, left: 24, right: 24, zIndex: 5,
+        minHeight: 64, borderRadius: 16, borderWidth: 1, borderColor: theme.primaryAccent,
+        backgroundColor: theme.elevatedSurface, padding: 12, opacity: notificationMotion,
+        transform: [{ translateY: notificationMotion.interpolate({ inputRange: [0, 1], outputRange: [-8, 0] }) }, { scale: notificationScale }],
+      }}>
+        <Text style={{ color: theme.secondaryText }}>Achievement unlocked</Text>
+        <Text style={{ color: theme.primaryText, fontFamily: 'Inter_700Bold' }}>{notification}</Text>
+      </Animated.View> : null}
       <Animated.ScrollView
         accessibilityRole="scrollbar"
         accessibilityLabel="Puzzle result"
@@ -94,18 +148,19 @@ export function ResultsScreen({ result }: { result: ResultSnapshot }) {
 
         <View style={styles.hero}>
           <ResultIllustration victory={victory} />
-          <Text style={[styles.heading, { color: theme.primaryText }]}>{victory ? 'Puzzle complete!' : 'Almost there.'}</Text>
+          <Text style={[styles.heading, { color: theme.primaryText }]}>{victory ? 'Blast Complete!' : 'So Close!'}</Text>
           <Text style={[styles.support, { color: theme.secondaryText }]}>{victory ? 'Every move made a difference.' : 'A fresh start is another chance.'}</Text>
           <View accessibilityLabel={starRatingLabel} style={styles.stars}>
             {[0, 1, 2].map((index) => {
               const filled = index < result.starRating;
               return (
-                <Ionicons
-                  key={index}
-                  name={filled ? 'star' : 'star-outline'}
-                  size={index === 1 ? 38 : 32}
-                  color={filled ? theme.rewardAccent : theme.inactiveStar}
-                />
+                <Animated.View key={index} style={{ transform: [{ scale: starScales[index] }] }}>
+                  <Ionicons
+                    name={filled ? 'star' : 'star-outline'}
+                    size={index === 1 ? 38 : 32}
+                    color={filled ? theme.rewardAccent : theme.inactiveStar}
+                  />
+                </Animated.View>
               );
             })}
           </View>
@@ -127,7 +182,7 @@ export function ResultsScreen({ result }: { result: ResultSnapshot }) {
         <View style={styles.performance}>
           {[
             { value: `${result.objectivesCompleted}/${result.totalObjectives}`, label: 'Targets' },
-            { value: String(result.remainingMoves), label: 'Moves left' },
+            { value: String(result.successfulSubmissions + result.incorrectSubmissions), label: 'Moves used' },
             { value: accuracy, label: 'Accuracy' },
           ].map((card) => (
             <View key={card.label} style={[styles.performanceCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
@@ -152,7 +207,7 @@ export function ResultsScreen({ result }: { result: ResultSnapshot }) {
                 ? result.mode === 'daily'
                   ? result.dailyStreakIncreased ? 'Your streak is growing.' : 'Your daily record is already complete.'
                   : 'Keep sharpening your skills.'
-                : 'Try planning your path before releasing.'}
+                : 'Choose Try again to replay this puzzle.'}
             </Text>
           </View>
         </View>
@@ -209,12 +264,12 @@ function ResultIllustration({ victory }: { victory: boolean }) {
     <View style={[styles.illustrationOuter, { backgroundColor: surface, borderColor: victory ? theme.primaryAccent : theme.rewardAccent }]}>
       <View style={[styles.illustrationInner, { backgroundColor: inner }]}>
         {victory ? (
-          <Svg width={64} height={64} viewBox="0 0 64 64" accessibilityElementsHidden>
+          <Svg width={64} height={64} viewBox="0 0 64 64">
             <Path d="M20 12h24v15c0 11-5 18-12 18S20 38 20 27V12Z" fill="none" stroke={icon} strokeWidth={4} />
             <Path d="M20 17H12v7c0 8 5 12 12 12M44 17h8v7c0 8-5 12-12 12M32 45v8M22 54h20" fill="none" stroke={icon} strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" />
           </Svg>
         ) : (
-          <Svg width={64} height={64} viewBox="0 0 64 64" accessibilityElementsHidden>
+          <Svg width={64} height={64} viewBox="0 0 64 64">
             <Rect x={16} y={10} width={32} height={44} rx={5} fill="none" stroke={icon} strokeWidth={4} />
             <Line x1={22} y1={18} x2={42} y2={18} stroke={icon} strokeWidth={3} />
             <Line x1={22} y1={46} x2={42} y2={46} stroke={icon} strokeWidth={3} />
@@ -235,7 +290,7 @@ const styles = StyleSheet.create({
   hero: { alignItems: 'center', marginTop: 12 },
   illustrationOuter: { width: 114, height: 114, borderRadius: 57, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   illustrationInner: { width: 94, height: 94, borderRadius: 47, alignItems: 'center', justifyContent: 'center' },
-  heading: { marginTop: 14, fontFamily: 'Inter_700Bold', fontSize: 30, lineHeight: 36, letterSpacing: -0.8, textAlign: 'center' },
+  heading: { marginTop: 14, fontFamily: 'Fredoka_700Bold', fontSize: 30, lineHeight: 36, letterSpacing: -0.8, textAlign: 'center' },
   support: { marginTop: 4, fontFamily: 'Inter_400Regular', fontSize: 14, lineHeight: 20, textAlign: 'center' },
   stars: { height: 38, marginTop: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12 },
   scoreCard: { minHeight: 112, marginTop: 16, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 10 },

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { setAudioModeAsync, useAudioPlayer } from 'expo-audio';
 import { Alert } from 'react-native';
 
@@ -87,6 +87,13 @@ export function usePuzzleGame(mode: Mode, difficulty: Difficulty = 'medium', sup
   const dragStartSelection = useRef<number[]>([]);
   const submitting = useRef(false);
   const attemptGeneration = useRef(0);
+  const activeAttemptId = useRef(state.attemptId);
+  const activeAttemptStatus = useRef(state.status);
+  const rewardedHintCount = useRef(0);
+  useLayoutEffect(() => {
+    activeAttemptId.current = state.attemptId;
+    activeAttemptStatus.current = state.status;
+  }, [state.attemptId, state.status]);
   const [hintDisplay, updateHint] = useReducer(updateHintDisplay, EMPTY_HINT);
   const [isLocked, setIsLocked] = useState(false);
   const [errorPulse, setErrorPulse] = useState(false);
@@ -109,16 +116,21 @@ export function usePuzzleGame(mode: Mode, difficulty: Difficulty = 'medium', sup
       if (!active) return;
       const restored = saved;
       if (restored) {
+        activeAttemptId.current = restored.attemptId ?? createAttemptId(mode, seed, Date.now());
+        rewardedHintCount.current = restored.rewardedHintsGranted ?? 0;
         setState({
           ...restored,
-          attemptId: restored.attemptId ?? createAttemptId(mode, seed, Date.now()),
+          attemptId: activeAttemptId.current,
           successfulSubmissions: restored.successfulSubmissions ?? restored.objectiveIndex,
           incorrectSubmissions: restored.incorrectSubmissions ?? Math.max(0, DIFFICULTIES[difficulty].moves - restored.movesRemaining - restored.objectiveIndex),
           hintsUsed: restored.hintsUsed ?? Math.max(0, 3 - restored.hintsRemaining),
           rewardedHintsGranted: restored.rewardedHintsGranted ?? 0,
         });
       } else {
-        setState(createInitialState(mode, difficulty, seed, puzzleDate));
+        const fresh = createInitialState(mode, difficulty, seed, puzzleDate);
+        activeAttemptId.current = fresh.attemptId;
+        rewardedHintCount.current = 0;
+        setState(fresh);
       }
       setLoaded(true);
     }).catch((failure) => {
@@ -308,19 +320,25 @@ export function usePuzzleGame(mode: Mode, difficulty: Difficulty = 'medium', sup
     }));
   }, [currentTarget, isLocked, state.board, state.difficulty, state.hintsRemaining, state.status]);
 
-  const grantRewardedHint = useCallback(() => {
-    if (isLocked || state.status !== 'playing' || (state.rewardedHintsGranted ?? 0) >= 2) return false;
-    setState((previous) => ({
-      ...previous,
-      hintsRemaining: previous.hintsRemaining + 1,
-      rewardedHintsGranted: (previous.rewardedHintsGranted ?? 0) + 1,
-    }));
+  const grantRewardedHint = useCallback((expectedAttemptId: string) => {
+    if (activeAttemptId.current !== expectedAttemptId || activeAttemptStatus.current !== 'playing' || isLocked ||
+        rewardedHintCount.current >= 2) return false;
+    rewardedHintCount.current += 1;
+    setState((previous) => previous.attemptId !== expectedAttemptId || previous.status !== 'playing'
+      ? previous
+      : {
+        ...previous,
+        hintsRemaining: previous.hintsRemaining + 1,
+        rewardedHintsGranted: rewardedHintCount.current,
+      });
     return true;
-  }, [isLocked, state.rewardedHintsGranted, state.status]);
+  }, [isLocked]);
 
   const restart = useCallback(() => {
     const fresh = createInitialState(mode, difficulty, seed, puzzleDate);
     attemptGeneration.current += 1;
+    activeAttemptId.current = fresh.attemptId;
+    rewardedHintCount.current = 0;
     completionHandled.current = false;
     resultProcessed.current = false;
     setResultId(null);
@@ -340,6 +358,8 @@ export function usePuzzleGame(mode: Mode, difficulty: Difficulty = 'medium', sup
     if (nextSeed === seed) nextSeed = (nextSeed ^ 0x9E3779B9) >>> 0;
     setSeed(nextSeed);
     const fresh = createInitialState('practice', difficulty, nextSeed);
+    activeAttemptId.current = fresh.attemptId;
+    rewardedHintCount.current = 0;
     completionHandled.current = false;
     resultProcessed.current = false;
     setResultId(null);
@@ -378,6 +398,7 @@ export function usePuzzleGame(mode: Mode, difficulty: Difficulty = 'medium', sup
     selectIndex,
     backtrackIndex,
     beginDrag: () => { dragStartSelection.current = [...selectedRef.current]; },
+    isCurrentAttempt: (attemptId: string) => activeAttemptId.current === attemptId,
     cancelDrag: () => { selectedRef.current = dragStartSelection.current; setSelected(selectedRef.current); },
     submit,
     clearSelection,

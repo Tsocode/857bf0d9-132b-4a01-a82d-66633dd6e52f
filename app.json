@@ -1,11 +1,11 @@
 {
   "expo": {
     "name": "Tally Blast",
-    "slug": "sumora",
+    "slug": "tally-blast",
     "version": "1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "sumora",
+    "scheme": "tallyblast",
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "com.tallyblast.app",

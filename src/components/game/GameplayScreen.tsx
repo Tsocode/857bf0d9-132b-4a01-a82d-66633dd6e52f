@@ -12,6 +12,7 @@ import { GameControls, GameHeader, GameStats, TargetPanel } from './GameplayComp
 import { PauseModal, SelectionPanel } from './Overlays';
 import { showRewardedHint } from '@/src/services/monetization/ads';
 import { useEffectiveReducedMotion } from '@/src/hooks/useEffectiveReducedMotion';
+import { getAdRemovalEntitlement } from '@/src/services/monetization/entitlements';
 
 export function GameplayScreen({ mode, difficulty, seed, puzzleDate, startFresh }: { mode: Mode; difficulty: Difficulty; seed?: number; puzzleDate?: string; startFresh?: boolean }) {
   const { theme, preferences } = useTheme();
@@ -23,6 +24,8 @@ export function GameplayScreen({ mode, difficulty, seed, puzzleDate, startFresh 
   const [restartConfirmationVisible, setRestartConfirmationVisible] = useState(false);
   const [rewardMessage, setRewardMessage] = useState<string | null>(null);
   const seenRewardEvents = useRef(new Set<string>());
+  const rewardRequestInFlight = useRef(false);
+  const [rewardLoading, setRewardLoading] = useState(false);
   const reducedMotion = useEffectiveReducedMotion();
   const [scoreMotion] = useState(() => new Animated.Value(0));
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -113,25 +116,51 @@ export function GameplayScreen({ mode, difficulty, seed, puzzleDate, startFresh 
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Watch an ad for an optional bonus hint"
+          disabled={rewardLoading}
           onPress={() => {
-            void showRewardedHint().then((result) => {
-              if (result.rewardEarned && result.rewardEventId && !seenRewardEvents.current.has(result.rewardEventId)) {
-                seenRewardEvents.current.add(result.rewardEventId);
-                if (game.grantRewardedHint()) setRewardMessage('Bonus hint granted. It was not taken from your three free hints.');
-                else setRewardMessage('This attempt has reached its optional bonus-hint limit.');
+            if (rewardRequestInFlight.current) return;
+            const attemptId = game.state.attemptId;
+            rewardRequestInFlight.current = true;
+            setRewardLoading(true);
+            const isPremium = getAdRemovalEntitlement().active;
+            const grant = () => {
+              if (!game.isCurrentAttempt(attemptId)) return;
+              if (game.grantRewardedHint(attemptId)) {
+                setRewardMessage(isPremium
+                  ? 'Bonus hint added with Tally Blast Plus.'
+                  : 'Bonus hint granted. It was not taken from your three free hints.');
               } else {
-                setRewardMessage(result.status === 'unsupported'
-                  ? 'Rewarded hints are not supported on this platform.'
-                  : 'Optional rewarded hints are not available in this build. You can keep playing with your free hints.');
+                setRewardMessage('This attempt has reached its optional bonus-hint limit.');
               }
-            }).catch((failure) => {
+            };
+            const request = isPremium
+              ? Promise.resolve().then(grant)
+              : showRewardedHint(attemptId).then((result) => {
+                if (!game.isCurrentAttempt(attemptId) || result.attemptId !== attemptId) return;
+                if (result.rewardEarned && result.rewardEventId && !seenRewardEvents.current.has(result.rewardEventId)) {
+                  seenRewardEvents.current.add(result.rewardEventId);
+                  grant();
+                } else {
+                  setRewardMessage(result.status === 'unsupported'
+                    ? 'Rewarded hints are not supported on this platform.'
+                    : 'Optional hints are unavailable. You can keep playing with your free hints.');
+                }
+              });
+            void request.catch((failure) => {
               console.error('Unable to request a rewarded hint', failure);
-              setRewardMessage('The optional hint is unavailable. You can continue playing without it.');
+              if (game.isCurrentAttempt(attemptId)) {
+                setRewardMessage('The optional hint is unavailable. You can continue playing without it.');
+              }
+            }).finally(() => {
+              rewardRequestInFlight.current = false;
+              setRewardLoading(false);
             });
           }}
           style={styles.rewardedHint}
         >
-          <Text style={[styles.rewardedHintLabel, { color: theme.secondaryText }]}>Watch ad for a hint</Text>
+          <Text style={[styles.rewardedHintLabel, { color: theme.secondaryText }]}>
+            {rewardLoading ? 'Loading optional hint…' : getAdRemovalEntitlement().active ? 'Get a bonus hint' : 'Watch ad for a hint'}
+          </Text>
         </Pressable>
         {rewardMessage ? <Text accessibilityRole="alert" style={[styles.rewardMessage, { color: theme.secondaryText }]}>{rewardMessage}</Text> : null}
         {game.scoreIncrement !== null ? (

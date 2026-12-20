@@ -33,9 +33,9 @@ test('interstitial interval is enforced and all native monetization stays disabl
   assert.equal(monetizationConfig.adsEnabled, false);
   assert.equal(monetizationConfig.purchasesEnabled, false);
   assert.equal(monetizationConfig.productionEnabled, false);
-  assert.equal(monetizationConfig.adRemovalProductId, null);
-  assert.equal(monetizationConfig.androidAppId, null);
-  assert.equal(monetizationConfig.iosAppId, null);
+  assert.equal(monetizationConfig.productId, 'tallyblast_plus_lifetime');
+  assert.equal(monetizationConfig.verificationUrl, null);
+  assert.equal(monetizationConfig.entitlementUrl, null);
 });
 
 test('native ad configuration uses test application IDs and delays measurement', () => {

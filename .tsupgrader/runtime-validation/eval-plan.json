@@ -4,7 +4,8 @@
   "setup": [
     {
       "command": "npm",
-      "args": ["ci"]
+      "args": ["ci"],
+      "timeoutSeconds": 600
     }
   ],
   "assertions": [

@@ -1,0 +1,233 @@
+{
+  "planHash": "3ecc402f8de311ccb2b725c0e6a185c6a324d16b8ce908c231a2c4d9d708707b",
+  "phase": "standalone",
+  "recordedAtUtc": "2026-12-20T01:05:38.3091121Z",
+  "retryCount": 2,
+  "resetBaseline": false,
+  "complete": true,
+  "result": {
+    "setupSucceeded": true,
+    "setupDurationMs": 114101,
+    "setupFailureOutput": null,
+    "assertions": [
+      {
+        "name": "typescript-typecheck",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "npm warn Unknown env config \u0022scripts-prepend-node-path\u0022. This will stop working in the next major version of npm. See \u0060npm help npmrc\u0060 for supported config options.\r\n\r\n\u003E ***@1.0.0 typecheck\r\n\u003E tsc --noEmit\r\n\r\n",
+        "durationMs": 12338
+      },
+      {
+        "name": "tests-pass",
+        "kind": "process",
+        "verificationMethod": "test-results",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "npm warn Unknown env config \u0022scripts-prepend-node-path\u0022. This will stop working in the next major version of npm. See \u0060npm help npmrc\u0060 for supported config options.\r\n\r\n\u003E ***@1.0.0 test\r\n\u003E node --experimental-test-module-mocks --import tsx --test tests/**/*.test.ts\r\n\r\n(node:44592) ExperimentalWarning: Module mocking is an experimental feature and might change at any time\r\n(Use \u0060node --trace-warnings ...\u0060 to show where the warning was created)\r\n(node:44592) DeprecationWarning: mock.module(): options.defaultExport is deprecated. Use options.exports.default instead.\r\n\u2714 terminal journal recovers each write stage without double counting and retains lifetime data (372.1432ms)\r\n\u2714 achievement notifications remain claimable until acknowledged (2.4869ms)\r\n\u2714 startup recovers and clears a saved terminal practice game exactly once (5.3941ms)\r\n\u2714 migration preserves legacy totals and labels retained attempts as partial (6.1887ms)\r\n\u2714 attempts are idempotent and replay wins count as distinct attempts but one puzzle (10.8393ms)\r\n\u2714 achievement definitions are stable and gameplay thresholds exclude failures (12.1655ms)\r\n\u2714 ranges, weighted buckets and streaks respect local dates (3.1012ms)\r\n\u2714 high roller threshold is attainable with a production hard puzzle (7.4186ms)\r\n\u2714 taps select without submitting and a fast drag visits intervening neighbors once (6.1105ms)\r\n\u2714 cancellation restores the existing selection without submitting (0.7752ms)\r\n\u2714 backtracking removes the previous tile and duplicates or diagonals are rejected (0.5567ms)\r\n\u2714 hint sequence remains available during selection and clears at lifecycle boundaries (0.8854ms)\r\n\u2714 only a drag submits on release; taps and minor touch movement do not (2.2938ms)\r\n\u2714 boards fit and map tile centers correctly for all supported grid sizes (1.7627ms)\r\n\u2714 display branding matches app configuration while retaining the existing Android identifier (4.9149ms)\r\n(node:44520) ExperimentalWarning: Module mocking is an experimental feature and might change at any time\r\n(Use \u0060node --trace-warnings ...\u0060 to show where the warning was created)\r\n(node:44520) DeprecationWarning: mock.module(): options.defaultExport is deprecated. Use options.exports.default instead.\r\n\u2714 daily storage migrates, recovers interrupted writes, and retains more than 50 days (319.8689ms)\r\n\u2714 calendar is Monday-first and renders four, five and six weeks (3.4272ms)\r\n\u2714 strict date validation, leap year, bounds, year and DST boundaries (1.3085ms)\r\n\u2714 midnight follows today without changing an intentional historical selection (2.8283ms)\r\n\u2714 replays improve records without duplicate credit; practice and failures do not count (3.3268ms)\r\n\u2714 streaks preserve yesterday, reset after a missed day, and ignore backfills (1.6597ms)\r\n\u2714 monthly progress and achievement unlocks use actual daily data (4.9658ms)\r\n\u2714 orthogonal adjacency rejects diagonals and duplicates (2.6766ms)\r\n\u2714 path sum and scoring are exact (0.6358ms)\r\n\u2714 gravity preserves survivor order and refills deterministically within difficulty range (3.4051ms)\r\n\u2714 100 generated seeds per difficulty are deterministic and solvable (176.1204ms)\r\n\u2714 ensureNextObjectiveSolvable replaces an unreachable target (1.1769ms)\r\n\u2714 hard board recovery produces a solvable target in range without invalid tile values (443.4299ms)\r\n\u2714 submission penalties distinguish ignored, incorrect and correct paths (0.637ms)\r\n\u2714 100 complete solver-driven games per difficulty remain move-bounded and target-bounded (88.8087ms)\r\n(node:33372) ExperimentalWarning: Module mocking is an experimental feature and might change at any time\r\n(Use \u0060node --trace-warnings ...\u0060 to show where the warning was created)\r\n(node:33372) DeprecationWarning: mock.module(): options.defaultExport is deprecated. Use options.exports.default instead.\r\n\u2714 interstitial scheduling suppresses unsafe and first-session placements and enforces the cooldown (4.5092ms)\r\n\u2714 reward callbacks are bounded, one-shot, attempt-scoped, require an earned event, and leave play unaffected offline (0.8365ms)\r\n\u2714 purchase flow keeps pending/cancelled distinct and rejects mock or mismatched v\n\u2026[truncated]",
+        "durationMs": 3664,
+        "testResults": {
+          "testFramework": "unknown",
+          "runnerDetectedFrom": "none",
+          "testsTotal": 0,
+          "testsPassed": 0,
+          "testsFailed": 0,
+          "testsSkipped": 0,
+          "parseFailed": true
+        }
+      },
+      {
+        "name": "lint",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "npm warn Unknown env config \u0022scripts-prepend-node-path\u0022. This will stop working in the next major version of npm. See \u0060npm help npmrc\u0060 for supported config options.\r\n\r\n\u003E ***@1.0.0 lint\r\n\u003E expo lint\r\n\r\nnpm warn Unknown env config \u0022scripts-prepend-node-path\u0022. This will stop working in the next major version of npm. See \u0060npm help npmrc\u0060 for supported config options.\r\n",
+        "durationMs": 13989
+      },
+      {
+        "name": "web-export",
+        "kind": "process",
+        "verificationMethod": "exit-code",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": 0,
+        "outputSample": "\uD83D\uDD0D [expo-iap] Config values: horizonAppId=undefined, pinnedStore=auto, amazonAppstoreKey=none, vega=auto, onside=false\r\n\uD83D\uDCE6 [expo-iap] Using the published OpenIAP packages\r\nStarting Metro Bundler\r\n\r\nServer rendering is enabled. Learn more: https://docs.expo.dev/router/web/server-rendering/\r\n\u03BB Bundled 7332ms node_modules\\@expo\\router-server\\node\\render.js (1434 modules)\r\nWeb Bundled 8148ms node_modules\\expo-router\\entry.js (1396 modules)\r\n\u03BB Bundled 511ms node_modules\\@expo\\router-server\\node\\render.js (1 module)\r\n\r\n\u203A Assets (65):\r\nassets\\audio\\failure.f4db4d9d436a4ffae32cd462bca25158.wav (11KB)\r\nassets\\audio\\target-incorrect.2fc8a4719ef1d3ce7b66a8769d3b30f6.wav (5.8KB)\r\nassets\\audio\\target-success.1b3ada2f819d34ab10b2efadab7f182b.wav (8.4KB)\r\nassets\\audio\\tile-select.8eac81cbce7fa05c3b84df8bc3c1cf7e.wav (2.5KB)\r\nassets\\audio\\victory.dea1a1509158fe7981691e7c71ee203f.wav (23KB)\r\nnode_modules\\@expo-google-fonts\\fredoka\\300Light\\Fredoka_300Light.cbedf5ac5c45836f47dd224e859e19da.ttf (50KB)\r\nnode_modules\\@expo-google-fonts\\fredoka\\400Regular\\Fredoka_400Regular.e1acb36133ba3fedec8ab2610cd61c6b.ttf (50KB)\r\nnode_modules\\@expo-google-fonts\\fredoka\\500Medium\\Fredoka_500Medium.3e8c574c93c92c04130508b454b61529.ttf (50KB)\r\nnode_modules\\@expo-google-fonts\\fredoka\\600SemiBold\\Fredoka_600SemiBold.89a2d8224922009e6f9b96181093b634.ttf (50KB)\r\nnode_modules\\@expo-google-fonts\\fredoka\\700Bold\\Fredoka_700Bold.eaa34632fd156f78e16a584d1648ffcc.ttf (50KB)\r\nnode_modules\\@expo-google-fonts\\inter\\100Thin_Italic\\Inter_100Thin_Italic.1b97f7df9b976cfe530c18c09598e6f6.ttf (347KB)\r\nnode_modules\\@expo-google-fonts\\inter\\100Thin\\Inter_100Thin.ddbb1cd55ad509e82377bd10beed6506.ttf (343KB)\r\nnode_modules\\@expo-google-fonts\\inter\\200ExtraLight_Italic\\Inter_200ExtraLight_Italic.3d0662838915a7a16d01c262735d3d29.ttf (347KB)\r\nnode_modules\\@expo-google-fonts\\inter\\200ExtraLight\\Inter_200ExtraLight.e1f33daee21eb5998b13d3e05264d9a3.ttf (343KB)\r\nnode_modules\\@expo-google-fonts\\inter\\300Light_Italic\\Inter_300Light_Italic.17f8f23a2852bfa14ce5bf590c2a0e2c.ttf (347KB)\r\nnode_modules\\@expo-google-fonts\\inter\\300Light\\Inter_300Light.d2994e3dea3856e1834395ad6cce32af.ttf (343KB)\r\nnode_modules\\@expo-google-fonts\\inter\\400Regular_Italic\\Inter_400Regular_Italic.36cad9f97595b7759264b945d64502b4.ttf (346KB)\r\nnode_modules\\@expo-google-fonts\\inter\\400Regular\\Inter_400Regular.51b6ad87261f18b6433ec52871ddfabc.ttf (342KB)\r\nnode_modules\\@expo-google-fonts\\inter\\500Medium_Italic\\Inter_500Medium_Italic.155406bfbfb023eb104728edfe62c0e9.ttf (346KB)\r\nnode_modules\\@expo-google-fonts\\inter\\500Medium\\Inter_500Medium.137ab18bace28dd0bd83eb3b8ed2bc54.ttf (343KB)\r\nnode_modules\\@expo-google-fonts\\inter\\600SemiBold_Italic\\Inter_600SemiBold_Italic.a349d1ac188e1a67689432f44de99849.ttf (347KB)\r\nnode_modules\\@expo-google-fonts\\inter\\600SemiBold\\Inter_600SemiBold.a5f35888d2da465de352e0dcfaf33324.ttf (344KB)\r\nnode_modules\\@expo-google-fonts\\inter\\700Bold_Italic\\Inter_700Bold_Italic.3398006c80026f0508aaaf4808950d56.ttf (348KB)\r\nnode_modules\\@expo-google-fonts\\inter\\700Bold\\Inter_700Bold.6e237de4f1f413afa2fcc45c77ac343a.ttf (344KB)\r\nnode_modules\\@expo-google-fonts\\inter\\800ExtraBold_Italic\\Inter_800ExtraBold_Italic.7ca909a56537d965feef41abe58b87e0.ttf (349KB)\r\nnode_modules\\@expo-google-fonts\\inter\\800ExtraBold\\Inter_800ExtraBold.6016034293c084aa0c056e83938bf1cc.ttf (345KB)\r\nnode_modules\\@expo-google-fonts\\inter\\900Black_Italic\\Inter_900Black_Italic.d5f78c24de59ce5e4bad405e10e71941.ttf (349KB)\r\nnode_modules\\@expo-google-fonts\\inter\\900Black\\Inter_900Black.bcec6eda9700a81ba92c483a2f2c02c1.ttf (345KB)\r\nnode_modules\\@expo\\vector-icons\\build\\vendor\\react-native-vector-icons\\Fonts\\AntDesign.3f78af31cca60105799838a1a7a59fbd.ttf (130KB)\r\nnode_modules\\@expo\\vector-icons\\build\\vendor\\react-native-vector-icons\\Fonts\\Entypo.31b5ffea3daddc69dd01a1f3d6cf63c5.ttf (66KB)\r\nnode_modules\\@expo\\vector-icons\\build\\vendor\\react-native-vector-icons\\Fonts\\EvilIcons.140c53a7643ea949007aa9a282153849.ttf (13KB)\r\nnode_modules\\@expo\\vector-icons\\build\\vendor\\react-native-vector-icons\\Fonts\\Feather.ca4b48e04dc1ce10bfbddb262c8b835f.ttf (56KB\n\u2026[truncated]",
+        "durationMs": 17657
+      },
+      {
+        "name": "web-app-serves",
+        "kind": "http-probe",
+        "verificationMethod": "http-status",
+        "passed": true,
+        "timedOut": false,
+        "skipped": false,
+        "skippedReason": null,
+        "exitCode": null,
+        "outputSample": "HTTP 200\n\u003C!DOCTYPE html\u003E\u003Chtml lang=\u0022en\u0022\u003E\u003Chead\u003E\u003Cmeta charSet=\u0022utf-8\u0022/\u003E\u003Cmeta name=\u0022viewport\u0022 content=\u0022width=device-width, initial-scale=1, shrink-to-fit=no\u0022/\u003E\u003Cmeta http-equiv=\u0022X-UA-Compatible\u0022 content=\u0022IE=edge\u0022/\u003E\u003Clink rel=\u0022preload\u0022 href=\u0022/node_modules/expo-router/entry.bundle?platform=web\u0026amp;dev=true\u0026amp;hot=false\u0026amp;lazy=true\u0026amp;transform.asyncRoutes=true\u0026amp;transform.routerRoot=app\u0022 as=\u0022script\u0022/\u003E\u003Cstyle id=\u0022expo-reset\u0022\u003E#root,body,html{height:100%}body{overflow:hidden}#root{display:flex}\u003C/style\u003E\u003Cstyle\u003E\nbody {\n  background-color: #fff;\n}\n@media (prefers-color-scheme: dark) {\n  body {\n    background-color: #000;\n  }\n}\u003C/style\u003E\u003Cstyle id=\u0022react-native-stylesheet\u0022\u003E[stylesheet-group=\u00220\u0022]{}\nbody{margin:0;}\nbutton::-moz-focus-inner,input::-moz-focus-inner{border:0;padding:0;}\nhtml{-ms-text-size-adjust:100%;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:rgba(0,0,0,0);}\ninput::-webkit-search-cancel-button,input::-webkit-search-decoration,input::-webkit-search-results-button,input::-webkit-search-results-decoration{display:none;}\n[stylesheet-group=\u00221\u0022]{}\n.css-accessibilityImage-9pa8cd{bottom:0px;height:100%;left:0px;opacity:0;position:absolute;right:0px;top:0px;width:100%;z-index:-1;}\n.css-text-146c3p1{background-color:rgba(0,0,0,0.00);border:0 solid black;box-sizing:border-box;color:rgba(0,0,0,1.00);display:inline;font:14px -apple-system,BlinkMacSystemFont,\u0022Segoe UI\u0022,Roboto,Helvetica,Arial,sans-serif;list-style:none;margin:0px;padding:0px;position:relative;text-align:start;text-decoration:none;white-space:pre-wrap;word-wrap:break-word;}\n.css-textHasAncestor-1jxf684{background-color:rgba(0,0,0,0.00);border:0 solid black;box-sizing:border-box;color:inherit;display:inline;font:inherit;list-style:none;margin:0px;padding:0px;position:relative;text-align:inherit;text-decoration:none;white-space:inherit;word-wrap:break-word;}\n.css-textinput-11aywtz{-moz-appearance:textfield;-webkit-appearance:none;background-color:rgba(0,0,0,0.00);border-bottom-left-radius:0px;border-bottom-right-radius:0px;border-top-left-radius:0px;border-top-right-radius:0px;border:0 solid black;box-sizing:border-box;font:14px -apple-system,BlinkMacSystemFont,\u0022Segoe UI\u0022,Roboto,Helvetica,Arial,sans-serif;margin:0px;padding:0px;resize:none;}\n.css-view-g5y9jx{align-content:flex-start;align-items:stretch;background-color:rgba(0,0,0,0.00);border:0 solid black;box-sizing:border-box;display:flex;flex-basis:auto;flex-direction:column;flex-shrink:0;list-style:none;margin:0px;min-height:0px;min-width:0px;padding:0px;position:relative;text-decoration:none;z-index:0;}\n[stylesheet-group=\u00222\u0022]{}\n.r-borderColor-11mg6pl{border-bottom-color:rgba(255,255,255,1.00);border-left-color:rgba(255,255,255,1.00);border-right-color:rgba(255,255,255,1.00);border-top-color:rgba(255,255,255,1.00);}\n.r-borderColor-1awa8pu{border-bottom-color:rgba(101,119,134,1.00);border-left-color:rgba(101,119,134,1.00);border-right-color:rgba(101,119,134,1.00);border-top-color:rgba(101,119,134,1.00);}\n.r-borderColor-1d4xg89{border-bottom-color:rgba(170,184,194,1.00);border-left-color:rgba(170,184,194,1.00);border-right-color:rgba(170,184,194,1.00);border-top-color:rgba(170,184,194,1.00);}\n.r-borderColor-1jyn79y{border-bottom-color:rgba(0,150,136,1.00);border-left-color:rgba(0,150,136,1.00);border-right-color:rgba(0,150,136,1.00);border-top-color:rgba(0,150,136,1.00);}\n.r-borderColor-1rvyss1{border-bottom-color:rgba(255,255,255,0.20);border-left-color:rgba(255,255,255,0.20);border-right-color:rgba(255,255,255,0.20);border-top-color:rgba(255,255,255,0.20);}\n.r-borderColor-4a18lf{border-bottom-color:rgba(255,0,0,1.00);border-left-color:rgba(255,0,0,1.00);border-right-color:rgba(255,0,0,1.00);border-top-color:rgba(255,0,0,1.00);}\n.r-borderColor-60ke3l{border-bottom-color:rgba(0,128,0,1.00);border-left-color:rgba(0,128,0,1.00);border-right-color:rgba(0,128,0,1.00);border-top-color:rgba(0,128,0,1.00);}\n.r-borderColor-9x6qib{border-bottom-color:rgba(204,214,221,1.00);border-left-color:rgba(204,214,221,1.00);border-right-color:rgba(204,214,221,1.00);border-top-color:rgba(204,214,221,1.00);}\n.r-borderColor-fx7o\n\u2026[truncated]",
+        "durationMs": 21950
+      }
+    ],
+    "executions": [
+      {
+        "source": "setup[0]",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "args": [
+          "ci"
+        ],
+        "cwd": "C:\\Users\\hp\\OneDrive - Howard University\\Documents\\Sumora\\857bf0d9-132b-4a01-a82d-66633dd6e52f",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\Program Files\\nodejs\\node.EXE",
+        "nodeVersion": "v26.13.1",
+        "packageManager": "npm",
+        "packageManagerExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "packageManagerVersion": "11.20.0",
+        "cleanup": {
+          "RootProcessId": 34112,
+          "Completed": true,
+          "ProcessesObserved": 9,
+          "ProcessesTerminated": 1,
+          "Failure": null
+        }
+      },
+      {
+        "source": "typescript-typecheck",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "args": [
+          "run",
+          "typecheck"
+        ],
+        "cwd": "C:\\Users\\hp\\OneDrive - Howard University\\Documents\\Sumora\\857bf0d9-132b-4a01-a82d-66633dd6e52f",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\Program Files\\nodejs\\node.EXE",
+        "nodeVersion": "v26.13.1",
+        "packageManager": "npm",
+        "packageManagerExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "packageManagerVersion": "11.20.0",
+        "cleanup": {
+          "RootProcessId": 30464,
+          "Completed": true,
+          "ProcessesObserved": 7,
+          "ProcessesTerminated": 1,
+          "Failure": null
+        }
+      },
+      {
+        "source": "tests-pass",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "args": [
+          "test"
+        ],
+        "cwd": "C:\\Users\\hp\\OneDrive - Howard University\\Documents\\Sumora\\857bf0d9-132b-4a01-a82d-66633dd6e52f",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\Program Files\\nodejs\\node.EXE",
+        "nodeVersion": "v26.13.1",
+        "packageManager": "npm",
+        "packageManagerExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "packageManagerVersion": "11.20.0",
+        "cleanup": {
+          "RootProcessId": 42056,
+          "Completed": true,
+          "ProcessesObserved": 22,
+          "ProcessesTerminated": 1,
+          "Failure": null
+        }
+      },
+      {
+        "source": "lint",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "args": [
+          "run",
+          "lint"
+        ],
+        "cwd": "C:\\Users\\hp\\OneDrive - Howard University\\Documents\\Sumora\\857bf0d9-132b-4a01-a82d-66633dd6e52f",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\Program Files\\nodejs\\node.EXE",
+        "nodeVersion": "v26.13.1",
+        "packageManager": "npm",
+        "packageManagerExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "packageManagerVersion": "11.20.0",
+        "cleanup": {
+          "RootProcessId": 42020,
+          "Completed": true,
+          "ProcessesObserved": 14,
+          "ProcessesTerminated": 2,
+          "Failure": null
+        }
+      },
+      {
+        "source": "web-export",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npx.CMD",
+        "args": [
+          "expo",
+          "export",
+          "--platform",
+          "web"
+        ],
+        "cwd": "C:\\Users\\hp\\OneDrive - Howard University\\Documents\\Sumora\\857bf0d9-132b-4a01-a82d-66633dd6e52f",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": null,
+        "nodeVersion": null,
+        "packageManager": null,
+        "packageManagerExecutable": null,
+        "packageManagerVersion": null,
+        "cleanup": {
+          "RootProcessId": 38816,
+          "Completed": true,
+          "ProcessesObserved": 8,
+          "ProcessesTerminated": 1,
+          "Failure": null
+        }
+      },
+      {
+        "source": "web-app-serves",
+        "resolvedExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "args": [
+          "run",
+          "web",
+          "--",
+          "--port",
+          "8081"
+        ],
+        "cwd": "C:\\Users\\hp\\OneDrive - Howard University\\Documents\\Sumora\\857bf0d9-132b-4a01-a82d-66633dd6e52f",
+        "env": {},
+        "prependPath": [],
+        "platform": "win32",
+        "nodeExecutable": "C:\\Program Files\\nodejs\\node.EXE",
+        "nodeVersion": "v26.13.1",
+        "packageManager": "npm",
+        "packageManagerExecutable": "C:\\Program Files\\nodejs\\npm.cmd",
+        "packageManagerVersion": "11.20.0",
+        "cleanup": {
+          "RootProcessId": 8680,
+          "Completed": true,
+          "ProcessesObserved": 9,
+          "ProcessesTerminated": 5,
+          "Failure": null
+        }
+      }
+    ]
+  }
+}

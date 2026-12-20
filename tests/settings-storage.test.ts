@@ -48,6 +48,7 @@ test('preferences migrate safely and progress reset preserves settings and unrel
   data.set('sumora.game.practice.99', '{"saved":true}');
   data.set('sumora.results.v1', '[]');
   data.set('sumora.entitlements.v1', 'verification-record');
+  data.set('sumora.monetization.state.v1', 'scheduler-state');
   data.set('third-party.data', 'keep');
   const { captureProgressGeneration, writeProgressItem } = await import('../src/storage/progressWrites');
   const staleGeneration = captureProgressGeneration();
@@ -57,6 +58,7 @@ test('preferences migrate safely and progress reset preserves settings and unrel
   assert.equal(data.has('sumora.results.v1'), false);
   assert.equal(data.has('sumora.preferences.v1'), true);
   assert.equal(data.get('sumora.entitlements.v1'), 'verification-record');
+  assert.equal(data.get('sumora.monetization.state.v1'), 'scheduler-state');
   assert.equal(data.get('third-party.data'), 'keep');
   await assert.rejects(writeProgressItem('sumora.statistics', 'stale', staleGeneration), /changed/);
 

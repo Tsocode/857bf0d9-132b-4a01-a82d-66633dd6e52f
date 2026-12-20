@@ -5,9 +5,16 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useMonetization } from '@/src/hooks/useMonetization';
-import { purchaseAdRemoval, restorePurchases } from '@/src/services/monetization/purchases';
+import { purchaseAdRemoval, restorePurchases, type PurchaseStatus } from '@/src/services/monetization/purchases';
 import { useTheme } from '@/src/theme/ThemeProvider';
 import { BRAND } from '@/src/theme/config';
+
+const statusMessages: Partial<Record<PurchaseStatus, string>> = {
+  'purchase-pending': 'Your purchase is pending store approval. Benefits unlock only after verification.',
+  'verification-pending': 'The store purchase is awaiting secure verification. It has not been unlocked.',
+  'purchase-completed': 'Tally Blast Plus is active on this device.',
+  'purchase-restored': 'Your store purchases have been checked.',
+};
 
 export default function TallyBlastPlusScreen() {
   const { theme } = useTheme();
@@ -18,9 +25,20 @@ export default function TallyBlastPlusScreen() {
 
   const explainUnavailable = async (operation: 'purchase' | 'restore') => {
     const result = operation === 'purchase' ? await purchaseAdRemoval() : await restorePurchases();
-    setMessage(result.status === 'unsupported'
-      ? 'Purchases are not supported on this platform.'
-      : 'Purchases are not configured in this build. No charge was made.');
+    const messages: Record<string, string> = {
+      unsupported: 'Purchases are not supported on this platform.',
+      disabled: 'Purchases are not configured for this release. No charge was made.',
+      'purchase-pending': 'Your purchase is pending store approval. Benefits unlock only after verification.',
+      'purchase-completed': 'Tally Blast Plus is active on this device.',
+      'purchase-cancelled': 'Purchase cancelled. No charge was made.',
+      'purchase-failed': 'The store could not complete this purchase. You can try again later.',
+      'verification-pending': 'The store purchase is awaiting secure verification. It has not been unlocked.',
+      'purchase-restored': 'Your store purchases have been checked.',
+      unavailable: 'The store or secure verification service is unavailable. You can keep playing for free.',
+      loading: 'The store is still connecting. Try again in a moment.',
+      ready: 'Your store purchase is ready.',
+    };
+    setMessage(messages[result.status] ?? 'Purchase status could not be determined. No unverified purchase was unlocked.');
   };
 
   return (
@@ -48,7 +66,11 @@ export default function TallyBlastPlusScreen() {
         </View>
 
         <View style={styles.priceBlock}>
-          <Text style={[styles.priceCaption, { color: theme.secondaryText }]}>Store pricing will appear when purchases are available.</Text>
+          <Text style={[styles.priceCaption, { color: theme.secondaryText }]}>
+            {monetization.localizedPrice
+              ? `One-time purchase · ${monetization.localizedPrice}`
+              : 'Price is supplied by the App Store or Google Play when the product is configured.'}
+          </Text>
         </View>
 
         <Pressable
@@ -59,7 +81,13 @@ export default function TallyBlastPlusScreen() {
           style={[styles.purchaseButton, { backgroundColor: theme.primaryAccent, opacity: monetization.purchases === 'ready' ? 1 : 0.56 }]}
         >
           <Text style={[styles.purchaseLabel, { color: theme.primaryButtonText }]}>
-            {monetization.purchases === 'ready' ? `Unlock ${BRAND.premiumName}` : 'Purchases not available yet'}
+            {monetization.purchases === 'purchase-pending' || monetization.purchases === 'verification-pending'
+              ? 'Purchase pending verification'
+              : monetization.purchases === 'purchase-completed'
+                ? `${BRAND.premiumName} active`
+                : monetization.purchases === 'ready' && monetization.localizedPrice
+                  ? `Unlock ${BRAND.premiumName} · ${monetization.localizedPrice}`
+                  : 'Purchases not available yet'}
           </Text>
         </Pressable>
         <Pressable accessibilityRole="button" onPress={() => { void explainUnavailable('restore'); }} style={styles.restoreButton}>
@@ -68,7 +96,11 @@ export default function TallyBlastPlusScreen() {
         <Pressable accessibilityRole="button" onPress={() => router.replace('/')} style={styles.restoreButton}>
           <Text style={[styles.restoreLabel, { color: theme.secondaryText }]}>Continue with free version</Text>
         </Pressable>
-        {message ? <Text accessibilityRole="alert" style={[styles.message, { color: theme.secondaryText }]}>{message}</Text> : null}
+        {message || statusMessages[monetization.purchases] ? (
+          <Text accessibilityRole="alert" style={[styles.message, { color: theme.secondaryText }]}>
+            {message ?? statusMessages[monetization.purchases]}
+          </Text>
+        ) : null}
       </ScrollView>
     </View>
   );

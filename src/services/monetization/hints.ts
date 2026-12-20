@@ -12,11 +12,14 @@ export function canGrantBonusHint(state: HintGrantState): boolean {
 
 export function applyRewardedHint(
   state: HintGrantState,
+  expectedAttemptId: string,
   rewardEarned: boolean,
   rewardEventId: string,
   seenRewardEventIds: ReadonlySet<string>,
 ): { next: HintGrantState; granted: boolean } {
-  if (!rewardEarned) return { next: state, granted: false };
+  if (!rewardEarned || state.attemptId !== expectedAttemptId || !rewardEventId) {
+    return { next: state, granted: false };
+  }
   if (seenRewardEventIds.has(rewardEventId)) return { next: state, granted: false };
   if (!canGrantBonusHint(state)) return { next: state, granted: false };
   return {
